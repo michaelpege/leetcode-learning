@@ -1,0 +1,31 @@
+# LeetCode Practice
+
+A structured personal repository for practicing LeetCode problems, complete with clean implementations and interactive HTML visual explanations for every problem.
+
+## Repository Structure
+
+```text
+leetcode/
+├── AGENTS.md                         # Instructions & standards for AI agents
+├── README.md                         # Problem index (this file)
+└── problems/
+    └── <NNNN>-<difficulty>-<slug>/
+        ├── README.md                 # Problem notes & summary
+        ├── solution.py               # Runnable solution + tests
+        └── explanation.html          # Self-contained interactive HTML walkthrough
+```
+
+## Problem Index
+
+| # | Difficulty | Problem | Approach | Solution | Explanation |
+| :-: | :-: | --- | --- | :-: | :-: |
+| 1201 | Medium | [Ugly Number III](https://leetcode.com/problems/ugly-number-iii/) | Binary Search on the Count (Inclusion-Exclusion) | [solution.py](problems/1201-medium-ugly-number-iii/solution.py) | [explanation.html](problems/1201-medium-ugly-number-iii/explanation.html) |
+
+## How to Use
+
+1. Open any problem's `explanation.html` directly in your browser to explore the intuition, visual diagrams, and interactive step-by-step simulator.
+2. Run a problem's solution tests locally:
+   ```bash
+   python problems/1201-medium-ugly-number-iii/solution.py
+   ```
+3. See [AGENTS.md](AGENTS.md) for the exact conventions used to organize problems and author HTML explanation artifacts.

@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 1201 — Ugly Number III | Approach 1: Binary Search on the Count</title>
+  <script>
+    // Apply saved or system color mode before first paint to prevent flash
+    (function () {
+      const saved = localStorage.getItem("lc-theme-mode");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-mode", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <style>
+    /* =========================================================================
+       SWISS MINIMAL / LINEAR DESIGN SYSTEM (LIGHT + DARK)
+       ========================================================================= */
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 10px;
+      --radius-sm: 7px;
+    }
+
+    [data-mode="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f7f8fa;
+      --surface-3: #eef0f4;
+      --code-bg: #f7f8fa;
+      --border: #e4e7ec;
+      --border-strong: #cfd5df;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #667085;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --ok-border: rgba(5, 150, 105, 0.30);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.30);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.08);
+      --bad-border: rgba(220, 38, 38, 0.28);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --cyan: #0891b2;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+      --kw: #7c3aed;
+      --fn: #2563eb;
+      --cm: #667085;
+      --num: #b45309;
+    }
+
+    [data-mode="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #222228;
+      --code-bg: #0d0d10;
+      --border: #27272e;
+      --border-strong: #3a3a44;
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.32);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.32);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.12);
+      --bad-border: rgba(248, 113, 113, 0.32);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+      --cyan: #22d3ee;
+      --shadow: none;
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --kw: #c084fc;
+      --fn: #60a5fa;
+      --cm: #71717a;
+      --num: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 64px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+    .badge-num { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .badge-med { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+    .badge-app { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.6rem, 3vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .subtitle { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      align-items: center;
+    }
+
+    /* Segmented Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 22px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .tab-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 { margin: 14px 0 8px; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0 0 10px; color: var(--text-2); font-size: 0.94rem; }
+
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :not(pre) > code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: var(--text);
+    }
+
+    /* Interactive inline glossary term */
+    .term {
+      display: inline;
+      color: var(--accent);
+      border-bottom: 1.5px dashed var(--accent-border);
+      cursor: pointer;
+      font-weight: 500;
+      padding: 0 1px;
+      border-radius: 3px;
+      transition: background 0.12s ease;
+    }
+    .term:hover, .term.open { background: var(--accent-soft); }
+
+    /* Popover */
+    .popover {
+      position: fixed;
+      z-index: 999;
+      width: min(340px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-pop);
+      display: none;
+    }
+    .popover.show { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .popover-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .popover-close { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.95rem; padding: 2px 6px; }
+    .popover-close:hover { color: var(--text); }
+    .popover-body { font-size: 0.85rem; color: var(--text-2); margin-bottom: 10px; line-height: 1.5; }
+    .popover-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
+    .popover-link:hover { text-decoration: underline; }
+
+    /* Cards & Callouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .fyi-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    .fyi-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface-2);
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .callout.green { border-left-color: var(--ok); }
+    .callout.amber { border-left-color: var(--amber); }
+    .callout strong.title { display: block; margin-bottom: 3px; color: var(--text); font-size: 0.92rem; }
+
+    /* Formula */
+    .formula-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      overflow-x: auto;
+      line-height: 1.8;
+    }
+    .term-plus { color: var(--ok); font-weight: 600; }
+    .term-minus { color: var(--bad); font-weight: 600; }
+    .term-triple { color: var(--accent); font-weight: 600; }
+
+    /* Interactive Venn */
+    .venn-layout { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: center; }
+    @media (max-width: 780px) { .venn-layout { grid-template-columns: 1fr; } }
+    .venn-svg { width: 100%; max-width: 280px; display: block; margin: 0 auto; }
+
+    .term-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .pill {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .pill:hover, .pill.active { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Simulator controls */
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+    button.ctrl {
+      font-family: var(--sans);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button.ctrl:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+    button.ctrl:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ctrl.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    button.ctrl.primary:hover:not(:disabled) { opacity: 0.92; }
+    button.ctrl.preset-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(100px, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .inputs-row { grid-template-columns: repeat(2, 1fr); } }
+
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .step-indicator { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+
+    /* Range & Metrics */
+    .range-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+    .metric .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--mono); }
+    .metric .val { font-family: var(--mono); font-size: 1.02rem; font-weight: 700; margin-top: 2px; word-break: break-all; }
+    .c-lo { color: var(--accent); }
+    .c-mid { color: var(--amber); }
+    .c-hi { color: var(--purple); }
+    .c-ok { color: var(--ok); }
+    .c-bad { color: var(--bad); }
+
+    .bar-track {
+      position: relative;
+      height: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+    .bar-active {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: var(--accent-soft);
+      border-left: 2px solid var(--accent);
+      border-right: 2px solid var(--purple);
+      transition: left 0.22s ease, width 0.22s ease;
+      min-width: 4px;
+    }
+    .bar-mid {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 3px;
+      background: var(--amber);
+      transform: translateX(-50%);
+      transition: left 0.22s ease;
+    }
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    /* Number line */
+    .number-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .num-cell {
+      width: 46px;
+      padding: 5px 3px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      text-align: center;
+      font-family: var(--mono);
+      transition: opacity 0.18s ease;
+    }
+    .num-cell.ugly { background: var(--ok-soft); border-color: var(--ok-border); }
+    .num-cell.eliminated { opacity: 0.28; }
+    .num-cell.is-mid { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber-soft); }
+    .num-cell.is-ans { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok-soft); }
+    .num-cell .xval { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+    .num-cell .cval { font-size: 0.67rem; color: var(--muted); }
+    .num-cell .ptr { font-size: 0.62rem; font-weight: 700; margin-top: 2px; min-height: 11px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); max-height: 280px; }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--surface-2); color: var(--muted); position: sticky; top: 0; z-index: 1; font-weight: 600; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr.active-row { background: var(--accent-soft); }
+
+    /* Code */
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .kw { color: var(--kw); font-weight: 600; }
+    .fn { color: var(--fn); }
+    .cm { color: var(--cm); font-style: italic; }
+    .num { color: var(--num); }
+
+    /* Glossary cards */
+    .glossary-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 15px 17px;
+      margin-bottom: 12px;
+      scroll-margin-top: 16px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .glossary-card.flash { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .glossary-card h3 { margin: 0 0 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .error-msg { color: var(--bad); font-size: 0.84rem; margin-bottom: 10px; display: none; }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="header-top">
+        <div class="badge-row">
+          <span class="badge badge-num">#1201</span>
+          <span class="badge badge-med">Medium</span>
+          <span class="badge badge-app">Approach 1: Binary Search on Count</span>
+        </div>
+        <button id="mode-toggle" class="mode-toggle" type="button" aria-label="Toggle color mode">🌙 Dark</button>
+      </div>
+      <h1>Ugly Number III</h1>
+      <p class="subtitle">
+        Find the <strong>n-th</strong> positive integer divisible by <code>a</code>, <code>b</code>, or <code>c</code> — in <strong>7 lines of Python</strong> using <code>math.lcm</code> + <code>bisect.bisect_left</code>.
+      </p>
+      <div class="header-links">
+        <a href="https://leetcode.com/problems/ugly-number-iii/description/" target="_blank" rel="noopener">Problem Statement ↗</a>
+        <a href="https://leetcode.com/problems/ugly-number-iii/solutions/8630156/no-binary-search-jump-close-walk-4-steps-9we3" target="_blank" rel="noopener">Reference Solution ↗</a>
+        <span class="mono" style="color: var(--muted); font-size: 0.8rem;">1 ≤ n, a, b, c ≤ 10⁹ · a·b·c ≤ 10¹⁸ · Answer ≤ 2×10⁹</span>
+      </div>
+    </header>
+
+    <!-- TABS NAVIGATION -->
+    <nav class="tabs-nav" role="tablist" aria-label="Explanation Sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="walkthrough">
+        1. Walkthrough &amp; Simulator <span class="tab-pill">Core</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="stdlib">
+        2. Python Stdlib Deep Dive <span class="tab-pill">lcm · bisect</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">
+        3. Concepts &amp; Glossary <span class="tab-pill">6 terms</span>
+      </button>
+    </nav>
+
+    <!-- ============================================================
+         TAB 1: CONCISE WALKTHROUGH & INTERACTIVE SIMULATOR
+         ============================================================ -->
+    <div id="tab-walkthrough" class="tab-panel active" role="tabpanel">
+      <section>
+        <h2><span class="step-num">1</span> Why Naive Fails &amp; The Core Pivot</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0; color: var(--bad);">Naive: Step Through Ugly Numbers (O(n))</h3>
+            <p>
+              Generating ugly numbers one by one with 3 pointers or a min-heap requires up to <code>n = 10⁹</code> steps — guaranteed <strong>TLE</strong>.
+            </p>
+            <div class="fyi-box">
+              <span class="fyi-tag">FYI</span>
+              <span>
+                <strong>1 second ≈ 10⁷–10⁸</strong> simple operations in Python (~10⁸–10⁹ in C++).
+                So <code>10⁹</code> iterations in Python takes ~10–100s.
+                <span class="term" data-term="ops">Time budget table</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top: 0; color: var(--ok);">The Pivot: Binary Search on the Answer</h3>
+            <p>
+              Flip the question from <em>"What is the n-th ugly number?"</em> to:
+              <strong>"How many ugly numbers are ≤ x?"</strong>
+            </p>
+            <p style="margin-bottom: 0;">
+              Because <code>count(x)</code> runs in <strong>O(1)</strong> via
+              <span class="term" data-term="ie">Inclusion-Exclusion</span> and satisfies
+              <span class="term" data-term="monotonicity">monotonicity</span>, binary search finds the smallest <code>x</code> with <code>count(x) ≥ n</code> in ≤ <strong>31 steps</strong>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="step-num">2</span> Counting in O(1): Inclusion-Exclusion</h2>
+        <p>
+          In <code>[1, x]</code>, there are <code>⌊x/a⌋</code> multiples of <code>a</code>, <code>⌊x/b⌋</code> of <code>b</code>, and <code>⌊x/c⌋</code> of <code>c</code>.
+          Subtract pairwise overlaps (multiples of <span class="term" data-term="lcm">lcm</span>) that were double-counted, then add back triple overlaps:
+        </p>
+
+        <div class="formula-box">
+          count(x) =
+          <span class="term-plus">⌊x / a⌋ + ⌊x / b⌋ + ⌊x / c⌋</span>
+          <span class="term-minus"> − ⌊x / lcm(a,b)⌋ − ⌊x / lcm(a,c)⌋ − ⌊x / lcm(b,c)⌋</span>
+          <span class="term-triple"> + ⌊x / lcm(a,b,c)⌋</span>
+        </div>
+
+        <div class="venn-layout" style="margin-top: 14px;">
+          <svg class="venn-svg" viewBox="0 0 320 260" aria-label="Inclusion-Exclusion Venn Diagram">
+            <circle id="v-a" cx="122" cy="108" r="72" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+            <circle id="v-b" cx="198" cy="108" r="72" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="2" />
+            <circle id="v-c" cx="160" cy="172" r="72" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2" />
+            <circle id="v-ab" cx="160" cy="90" r="18" fill="transparent" stroke="transparent" stroke-width="2" />
+            <circle id="v-ac" cx="128" cy="146" r="18" fill="transparent" stroke="transparent" stroke-width="2" />
+            <circle id="v-bc" cx="192" cy="146" r="18" fill="transparent" stroke="transparent" stroke-width="2" />
+            <circle id="v-abc" cx="160" cy="128" r="16" fill="transparent" stroke="transparent" stroke-width="2" />
+            <text x="92" y="96" fill="var(--accent)" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">÷ a</text>
+            <text x="228" y="96" fill="var(--purple)" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">÷ b</text>
+            <text x="160" y="212" fill="var(--ok)" font-family="monospace" font-size="13" font-weight="700" text-anchor="middle">÷ c</text>
+            <text x="160" y="94" fill="var(--text-2)" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">a∩b</text>
+            <text x="128" y="150" fill="var(--text-2)" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">a∩c</text>
+            <text x="192" y="150" fill="var(--text-2)" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">b∩c</text>
+            <text x="160" y="132" fill="var(--text)" font-family="monospace" font-size="10" font-weight="700" text-anchor="middle">a∩b∩c</text>
+          </svg>
+
+          <div>
+            <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 6px;">
+              Click a term to highlight its region (live values for the simulator's current <code>mid</code>):
+            </p>
+            <div class="term-pills" id="venn-pills"></div>
+            <div class="callout" style="margin-top: 8px; margin-bottom: 0;">
+              <strong class="title">Live Breakdown</strong>
+              <span id="venn-explain-text"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout green" style="margin-top: 14px; margin-bottom: 0;">
+          <strong class="title">Why does binary search ALWAYS land on a real ugly number?</strong>
+          <code>count(x)</code> forms a <span class="term" data-term="staircase">staircase function</span>: it steps up by +1 <em>only</em> at ugly numbers, and stays flat on a <span class="term" data-term="staircase">plateau</span> across non-ugly numbers.
+          <span class="term" data-term="lowerbound">Lower-bound binary search</span> (<code>bisect_left</code>) finds the <strong>leftmost</strong> <code>x</code> with <code>count(x) ≥ n</code> — always the exact vertical step (an ugly number), because if <code>x</code> weren't ugly then <code>x - 1</code> would already have the same count.
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="step-num">3</span> Interactive Simulator <span style="font-size: 0.82rem; font-weight: 500; color: var(--muted);">(exact <code>bisect_left</code> trace)</span></h2>
+
+        <div class="presets" id="presets-bar">
+          <button class="ctrl preset-active" data-preset="0">Ex 1: n=3, a=2, b=3, c=5</button>
+          <button class="ctrl" data-preset="1">Ex 2: n=4, a=2, b=3, c=4</button>
+          <button class="ctrl" data-preset="2">Ex 3: n=5, a=2, b=11, c=13</button>
+          <button class="ctrl" data-preset="3">Edge: n=7, a=7, b=7, c=7</button>
+          <button class="ctrl" data-preset="4">Max Scale: n=10⁹</button>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field"><label for="in-n">n</label><input id="in-n" type="number" min="1" max="1000000000" value="3" /></div>
+          <div class="field"><label for="in-a">a</label><input id="in-a" type="number" min="1" max="1000000000" value="2" /></div>
+          <div class="field"><label for="in-b">b</label><input id="in-b" type="number" min="1" max="1000000000" value="3" /></div>
+          <div class="field"><label for="in-c">c</label><input id="in-c" type="number" min="1" max="1000000000" value="5" /></div>
+          <button id="btn-run" class="ctrl primary">Run</button>
+        </div>
+        <div id="error-msg" class="error-msg"></div>
+
+        <div class="controls-bar">
+          <div class="btn-group">
+            <button id="btn-reset" class="ctrl">⏮ Reset</button>
+            <button id="btn-prev" class="ctrl">◀ Prev</button>
+            <button id="btn-next" class="ctrl primary">Next ▶</button>
+            <button id="btn-play" class="ctrl">▶ Auto Play</button>
+          </div>
+          <div class="step-indicator" id="step-indicator">Step 1 / 1</div>
+        </div>
+
+        <div class="range-panel">
+          <div class="metrics-row">
+            <div class="metric"><div class="label">lo</div><div class="val c-lo" id="m-lo">—</div></div>
+            <div class="metric"><div class="label">mid</div><div class="val c-mid" id="m-mid">—</div></div>
+            <div class="metric"><div class="label">hi (excl)</div><div class="val c-hi" id="m-hi">—</div></div>
+            <div class="metric"><div class="label">count(mid)</div><div class="val" id="m-cnt">—</div></div>
+            <div class="metric"><div class="label">Target n</div><div class="val" id="m-n">—</div></div>
+          </div>
+
+          <div class="bar-track">
+            <div class="bar-active" id="bar-active"></div>
+            <div class="bar-mid" id="bar-mid"></div>
+          </div>
+          <div class="bar-labels">
+            <span>0</span>
+            <span id="bar-lcm-info"></span>
+            <span id="bar-max-label"></span>
+          </div>
+
+          <div id="decision-box" class="callout" style="margin-top: 12px; margin-bottom: 0;">
+            <strong class="title" id="decision-title">Decision</strong>
+            <span id="decision-text"></span>
+          </div>
+
+          <div id="number-line-wrap" style="margin-top: 12px; display: none;">
+            <div style="font-size: 0.78rem; color: var(--muted);">
+              Number line <code>0 .. M</code> (green = ugly, bottom = <code>count(x)</code>, faded = outside active <code>[lo, hi]</code>):
+            </div>
+            <div class="number-line" id="number-line"></div>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 12px;">Trace Table <span style="font-weight: 400; color: var(--muted); font-size: 0.82rem;">(click any row to jump)</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Step</th><th>lo</th><th>mid</th><th>hi</th><th>count(mid)</th><th>Check</th><th>Update</th></tr>
+            </thead>
+            <tbody id="trace-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="step-num">4</span> Solution Code, Pitfalls &amp; Complexity</h2>
+        <pre><code><span class="kw">from</span> bisect <span class="kw">import</span> bisect_left
+<span class="kw">from</span> math <span class="kw">import</span> lcm
+
+<span class="kw">class</span> <span class="fn">Solution</span>:
+    <span class="kw">def</span> <span class="fn">nthUglyNumber</span>(self, n: int, a: int, b: int, c: int) -&gt; int:
+        <span class="cm"># 1. Precompute pairwise &amp; triple LCMs (Python 3.9+)</span>
+        ab, ac, bc, abc = lcm(a, b), lcm(a, c), lcm(b, c), lcm(a, b, c)
+
+        <span class="cm"># 2. O(1) Inclusion-Exclusion count of ugly numbers in [1, x]</span>
+        <span class="kw">def</span> <span class="fn">count</span>(x: int) -&gt; int:
+            <span class="kw">return</span> x // a + x // b + x // c - x // ab - x // bc - x // ac + x // abc
+
+        <span class="cm"># 3. Lower-bound binary search over lazy range [0, n * min(a, b, c))</span>
+        <span class="kw">return</span> bisect_left(range(n * min(a, b, c)), n, key=count)</code></pre>
+
+        <div class="fyi-box" style="margin-top: 12px;">
+          <span class="fyi-tag">STDLIB</span>
+          <span>
+            Want to see how <span class="term" data-term="lcm">math.lcm</span> and <span class="term" data-term="bisect">bisect_left(range(...), key=...)</span> work under the hood?
+            <button class="popover-link" style="margin-left: 4px;" onclick="switchTab('stdlib')">Open Tab 2: Python Stdlib Deep Dive →</button>
+          </span>
+        </div>
+
+        <div class="grid-2" style="margin-top: 14px;">
+          <div class="card">
+            <h3 style="margin-top: 0; color: var(--amber);">Watch Out / Pitfalls</h3>
+            <ul style="margin: 0; padding-left: 18px; color: var(--text-2); font-size: 0.88rem;">
+              <li><strong>Don't return early</strong> on <code>count(mid) == n</code> — <code>mid</code> might sit on a non-ugly plateau.</li>
+              <li><strong>Fixed-width overflow (C++/Java):</strong> <code>a * b * c ≤ 10¹⁸</code> overflows 32-bit <code>int</code>; use 64-bit <code>long long</code>.</li>
+              <li><strong>Python version:</strong> <code>bisect_left(..., key=)</code> requires <strong>Python 3.10+</strong>; <code>math.lcm</code> requires <strong>Python 3.9+</strong>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0; color: var(--accent);">Complexity Analysis</h3>
+            <p class="mono" style="font-size: 0.88rem; margin-bottom: 6px; color: var(--text);">
+              <strong>Time:</strong> O(log(max(a,b,c)) + log(n·min(a,b,c)))<br />
+              <strong>Space:</strong> O(1)
+            </p>
+            <p style="margin: 0; font-size: 0.86rem; color: var(--muted);">
+              Precomputing 4 LCMs takes <code>O(log(max(a,b,c)))</code>; binary search takes ≤ <strong>31 iterations</strong> of <code>O(1)</code> arithmetic. <code>range(...)</code> is lazy, so space is strictly <code>O(1)</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================
+         TAB 2: PYTHON STDLIB DEEP DIVE (math.lcm & bisect.bisect_left)
+         ============================================================ -->
+    <div id="tab-stdlib" class="tab-panel" role="tabpanel">
+      <section>
+        <h2><span class="step-num">A</span> <code>math.lcm(*integers)</code> — Least Common Multiple</h2>
+        <div class="badge-row" style="margin-bottom: 10px;">
+          <span class="badge badge-num">Module: math</span>
+          <span class="badge badge-app">Python 3.9+</span>
+          <span class="badge">Time: O(log(max))</span>
+        </div>
+        <p>
+          Returns the smallest positive integer evenly divisible by <em>all</em> given arguments.
+          In Python 3.9+, <code>math.lcm</code> accepts <strong>any number of arguments</strong> — so you can write <code>lcm(a, b, c)</code> directly instead of nesting <code>lcm(lcm(a, b), c)</code>.
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0;">How it works under the hood</h3>
+            <pre style="font-size: 0.82rem;"><code><span class="cm"># Uses Euclidean GCD internally:</span>
+lcm(x, y) = abs(x * y) // gcd(x, y)
+
+<span class="cm"># Examples:</span>
+lcm(<span class="num">2</span>, <span class="num">3</span>)       <span class="cm"># -&gt; 6</span>
+lcm(<span class="num">2</span>, <span class="num">4</span>)       <span class="cm"># -&gt; 4  (handles divisibility)</span>
+lcm(<span class="num">2</span>, <span class="num">3</span>, <span class="num">5</span>)    <span class="cm"># -&gt; 30</span></code></pre>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">How it's used in Ugly Number III</h3>
+            <p style="font-size: 0.88rem;">
+              A number is divisible by <strong>both</strong> <code>a</code> and <code>b</code> iff it is divisible by <code>lcm(a, b)</code>.
+            </p>
+            <p style="font-size: 0.88rem; margin-bottom: 0;">
+              We precompute <code>ab, ac, bc, abc</code> <strong>once</strong> before the search. Python's arbitrary-precision <code>int</code> avoids any 64-bit overflow when <code>a * b * c ≤ 10¹⁸</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="step-num">B</span> <code>bisect.bisect_left(a, x, key=...)</code> — Lower-Bound Binary Search</h2>
+        <div class="badge-row" style="margin-bottom: 10px;">
+          <span class="badge badge-num">Module: bisect</span>
+          <span class="badge badge-app">key= in Python 3.10+</span>
+          <span class="badge">Time: O(log N)</span>
+        </div>
+        <p>
+          Given a monotonic sequence <code>a</code> and target <code>x</code>, <code>bisect_left</code> returns the <strong>leftmost index <code>i</code></strong> where <code>key(a[i]) ≥ x</code> (or <code>len(a)</code> if every element has <code>key &lt; x</code>).
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top: 0;">Exact logic inside <code>bisect_left</code></h3>
+            <pre style="font-size: 0.82rem;"><code><span class="cm"># Implemented in C inside CPython (_bisect):</span>
+lo, hi = <span class="num">0</span>, len(a)
+<span class="kw">while</span> lo &lt; hi:
+    mid = (lo + hi) // <span class="num">2</span>
+    <span class="kw">if</span> key(a[mid]) &lt; x:
+        lo = mid + <span class="num">1</span>
+    <span class="kw">else</span>:
+        hi = mid
+<span class="kw">return</span> lo</code></pre>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">Why <code>range(n * min(a, b, c))</code> works so cleanly</h3>
+            <p style="font-size: 0.88rem;">
+              <strong>1. Zero-allocation (O(1) memory):</strong> <code>range(M)</code> is a <span class="term" data-term="lazy">lazy sequence</span> storing only <code>(start, stop, step)</code> (~48 bytes) with <code>O(1)</code> indexing.
+            </p>
+            <p style="font-size: 0.88rem; margin-bottom: 0;">
+              <strong>2. Tight boundary trick:</strong> Let <code>M = n * min(a, b, c)</code>. Even though <code>range(M)</code> only holds <code>0..M-1</code>, if the answer <em>is</em> <code>M</code> (e.g., <code>n=7, a=b=c=7 → 49</code>), all <code>0..48</code> have <code>count &lt; 7</code>, so <code>bisect_left</code> returns <code>len(range(49)) == 49</code>.
+            </p>
+          </div>
+        </div>
+
+        <div class="callout amber" style="margin-top: 14px; margin-bottom: 0;">
+          <strong class="title">Reusable LeetCode Pattern</strong>
+          Whenever you need the <strong>minimum integer <code>x ∈ [0, M]</code></strong> satisfying a monotonic predicate <code>check(x)</code>, Python 3.10+ lets you write:
+          <code>bisect_left(range(M), True, key=check)</code>.
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================
+         TAB 3: CONCEPTS & GLOSSARY
+         ============================================================ -->
+    <div id="tab-glossary" class="tab-panel" role="tabpanel">
+      <section>
+        <h2><span class="step-num">?</span> Concepts &amp; Terminology Glossary</h2>
+        <p style="color: var(--muted);">
+          Quick reference for every mathematical, algorithmic, and performance concept referenced in Tab 1.
+        </p>
+
+        <div class="glossary-card" id="gloss-ops">
+          <h3>Operations per Second (Time Budget / TLE Rule) <span class="tag">Performance</span></h3>
+          <p>
+            Online judges typically allow <strong>1–2 seconds</strong> per test suite. Rough budget per <strong>1 second</strong>:
+          </p>
+          <div class="table-wrap" style="max-height: none; margin-bottom: 8px;">
+            <table>
+              <thead>
+                <tr><th>Language</th><th>~Ops / Second</th><th>If N = 10⁹: O(N)</th><th>If N = 10⁹: O(log N)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Python 3</td><td>~10⁷ – 10⁸</td><td class="c-bad">~10–100s (TLE)</td><td class="c-ok">~31 ops (&lt;1 ms)</td></tr>
+                <tr><td>C++ / Rust</td><td>~10⁸ – 10⁹</td><td class="c-bad">~1–5s (TLE)</td><td class="c-ok">~31 ops (&lt;1 ms)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin: 0; font-size: 0.85rem; color: var(--muted);">
+            Seeing <code>n ≤ 10⁹</code> immediately rules out <code>O(n)</code> loops — aim for <code>O(log n)</code>, <code>O(√n)</code>, or <code>O(1)</code> math.
+          </p>
+        </div>
+
+        <div class="glossary-card" id="gloss-monotonicity">
+          <h3>Monotonicity (Monotonically Non-Decreasing) <span class="tag">Binary Search</span></h3>
+          <p style="margin-bottom: 0;">
+            A function <code>f(x)</code> is <strong>monotonically non-decreasing</strong> if <code>x₁ &lt; x₂ ⇒ f(x₁) ≤ f(x₂)</code> — it never decreases.
+            Binary search requires monotonicity so the predicate flips from <code>False</code> to <code>True</code> at most once.
+          </p>
+        </div>
+
+        <div class="glossary-card" id="gloss-staircase">
+          <h3>Staircase Function &amp; Plateau <span class="tag">Visual Intuition</span></h3>
+          <p>
+            A <strong>staircase (step) function</strong> jumps up at ugly numbers and stays flat across non-ugly numbers (a <strong>plateau</strong>). Example for <code>a=2, b=3, c=5</code>:
+          </p>
+          <svg viewBox="0 0 540 150" style="width: 100%; max-width: 540px; display: block; margin: 8px 0;" aria-label="Staircase chart of count(x)">
+            <line x1="40" y1="120" x2="515" y2="120" stroke="var(--border-strong)" stroke-width="1.5" />
+            <line x1="40" y1="15" x2="40" y2="120" stroke="var(--border-strong)" stroke-width="1.5" />
+            <polyline fill="none" stroke="var(--accent)" stroke-width="2.5"
+              points="40,120 85,120 85,108 130,108 130,96 175,96 175,84 220,84 220,72 265,72 265,60 310,60 355,60 355,48 400,48 400,36 445,36 445,24 490,24" />
+            <line x1="310" y1="60" x2="355" y2="60" stroke="var(--amber)" stroke-width="4" />
+            <circle cx="310" cy="60" r="4.5" fill="var(--ok)" />
+            <circle cx="355" cy="60" r="4.5" fill="var(--bad)" />
+            <text x="332" y="47" fill="var(--amber)" font-family="monospace" font-size="11" font-weight="600" text-anchor="middle">plateau (c=5)</text>
+            <text x="310" y="76" fill="var(--ok)" font-family="monospace" font-size="10" font-weight="600" text-anchor="middle">x=6 (ugly)</text>
+            <text x="368" y="76" fill="var(--bad)" font-family="monospace" font-size="10" font-weight="600" text-anchor="middle">x=7 (not)</text>
+            <g fill="var(--muted)" font-family="monospace" font-size="11" text-anchor="middle">
+              <text x="40" y="136">0</text><text x="85" y="136">1</text><text x="130" y="136">2</text>
+              <text x="175" y="136">3</text><text x="220" y="136">4</text><text x="265" y="136">5</text>
+              <text x="310" y="136">6</text><text x="355" y="136">7</text><text x="400" y="136">8</text>
+              <text x="445" y="136">9</text><text x="490" y="136">10</text>
+            </g>
+            <text x="14" y="24" fill="var(--muted)" font-family="monospace" font-size="10">c=8</text>
+            <text x="14" y="64" fill="var(--muted)" font-family="monospace" font-size="10">c=5</text>
+            <text x="24" y="122" fill="var(--muted)" font-family="monospace" font-size="10">0</text>
+          </svg>
+          <p style="margin: 0; font-size: 0.85rem; color: var(--muted);">
+            Both <code>x=6</code> and <code>x=7</code> have <code>count=5</code>. Lower-bound binary search always picks the <strong>left edge</strong> (<code>x=6</code>), which is guaranteed to be ugly.
+          </p>
+        </div>
+
+        <div class="glossary-card" id="gloss-lowerbound">
+          <h3>Lower-Bound Binary Search <span class="tag">Algorithm</span></h3>
+          <p style="margin-bottom: 0;">
+            Finds the <strong>smallest</strong> index/value where <code>count(x) ≥ n</code>. When <code>count(mid) ≥ n</code>, it shrinks <code>hi = mid</code> instead of returning early, converging at <code>lo == hi</code>.
+          </p>
+        </div>
+
+        <div class="glossary-card" id="gloss-ie">
+          <h3>Inclusion-Exclusion Principle <span class="tag">Combinatorics</span></h3>
+          <p style="margin-bottom: 0;">
+            <code>|A ∪ B ∪ C| = |A| + |B| + |C| − |A ∩ B| − |A ∩ C| − |B ∩ C| + |A ∩ B ∩ C|</code>.
+            Alternating signs ensure every element in the union is counted <strong>exactly once</strong>.
+          </p>
+        </div>
+
+        <div class="glossary-card" id="gloss-lazy">
+          <h3>Lazy Sequence (<code>range</code> in Python) <span class="tag">Python</span></h3>
+          <p style="margin-bottom: 0;">
+            Computes elements on demand instead of storing them in RAM. <code>range(2_000_000_000)</code> uses ~48 bytes and supports <code>O(1)</code> indexing and <code>len()</code>.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      LeetCode Practice Repository · <code>1201-medium-ugly-number-iii</code> · Swiss Minimal / Linear
+    </footer>
+  </div>
+
+  <!-- FLOATING POPOVER -->
+  <div id="popover" class="popover" role="dialog" aria-live="polite">
+    <div class="popover-header">
+      <span class="popover-title" id="pop-title"></span>
+      <button class="popover-close" id="pop-close" aria-label="Close">✕</button>
+    </div>
+    <div class="popover-body" id="pop-body"></div>
+    <button class="popover-link" id="pop-jump"></button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LIGHT / DARK MODE TOGGLE
+    // =========================================================================
+    const htmlEl = document.documentElement;
+    const modeBtn = document.getElementById("mode-toggle");
+
+    function syncModeLabel() {
+      const isDark = htmlEl.getAttribute("data-mode") === "dark";
+      modeBtn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    }
+    syncModeLabel();
+
+    modeBtn.addEventListener("click", () => {
+      const next = htmlEl.getAttribute("data-mode") === "dark" ? "light" : "dark";
+      htmlEl.setAttribute("data-mode", next);
+      localStorage.setItem("lc-theme-mode", next);
+      syncModeLabel();
+    });
+
+    // =========================================================================
+    // TABS & INLINE POPOVERS
+    // =========================================================================
+    const TERMS = {
+      ops: {
+        title: "Operations per Second (TLE Rule)",
+        body: "1 second ≈ 10⁷–10⁸ simple operations in Python (~10⁸–10⁹ in C++). A 10⁹ loop in Python takes ~10–100s → guaranteed TLE, whereas O(log N) takes ~31 steps (<1ms).",
+        tab: "glossary", targetId: "gloss-ops", linkText: "Open time budget table in Glossary →"
+      },
+      monotonicity: {
+        title: "Monotonicity",
+        body: "A function is monotonically non-decreasing if bigger inputs never produce smaller outputs (x₁ < x₂ ⇒ f(x₁) ≤ f(x₂)). This is what makes binary search valid.",
+        tab: "glossary", targetId: "gloss-monotonicity", linkText: "Read more in Glossary →"
+      },
+      staircase: {
+        title: "Staircase Function & Plateau",
+        body: "count(x) steps up by +1 only at ugly numbers and stays flat (a plateau) across non-ugly numbers. Lower-bound binary search always lands on the left edge of a plateau.",
+        tab: "glossary", targetId: "gloss-staircase", linkText: "See staircase SVG chart in Glossary →"
+      },
+      lowerbound: {
+        title: "Lower-Bound Binary Search",
+        body: "Finds the smallest x with count(x) ≥ n. Instead of returning early when count(mid) == n, it shrinks hi = mid until lo == hi.",
+        tab: "glossary", targetId: "gloss-lowerbound", linkText: "Read more in Glossary →"
+      },
+      ie: {
+        title: "Inclusion-Exclusion Principle",
+        body: "|A∪B∪C| = |A|+|B|+|C| − |A∩B| − |A∩C| − |B∩C| + |A∩B∩C|. Ensures every ugly number is counted exactly once even if divisible by multiple of a, b, c.",
+        tab: "glossary", targetId: "gloss-ie", linkText: "Read more in Glossary →"
+      },
+      lazy: {
+        title: "Lazy Sequence (Python range)",
+        body: "range(M) stores only (start, stop, step) in ~48 bytes of RAM and computes r[i] = i on the fly in O(1) time — no giant list is ever allocated.",
+        tab: "glossary", targetId: "gloss-lazy", linkText: "Read more in Glossary →"
+      },
+      lcm: {
+        title: "math.lcm(*integers)",
+        body: "Python 3.9+ built-in that computes the Least Common Multiple of 2 or more integers using Euclidean GCD. Multiples of both a and b are exactly multiples of lcm(a, b).",
+        tab: "stdlib", targetId: null, linkText: "Open Python Stdlib Deep Dive →"
+      },
+      bisect: {
+        title: "bisect.bisect_left(a, x, key=...)",
+        body: "Python 3.10+ C-accelerated lower-bound binary search. Finds the smallest index i in sequence a where key(a[i]) ≥ x.",
+        tab: "stdlib", targetId: null, linkText: "Open Python Stdlib Deep Dive →"
+      }
+    };
+
+    function switchTab(tabName, scrollId = null) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
+      });
+      hidePopover();
+      if (scrollId) {
+        const el = document.getElementById(scrollId);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("flash");
+          setTimeout(() => el.classList.remove("flash"), 1400);
+        }
+      }
+    }
+    window.switchTab = switchTab;
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    const popover = document.getElementById("popover");
+    const popTitle = document.getElementById("pop-title");
+    const popBody = document.getElementById("pop-body");
+    const popJump = document.getElementById("pop-jump");
+    let currentTermEl = null;
+
+    function hidePopover() {
+      popover.classList.remove("show");
+      if (currentTermEl) { currentTermEl.classList.remove("open"); currentTermEl = null; }
+    }
+
+    function showPopover(termEl) {
+      const info = TERMS[termEl.dataset.term];
+      if (!info) return;
+      if (currentTermEl === termEl && popover.classList.contains("show")) { hidePopover(); return; }
+      if (currentTermEl) currentTermEl.classList.remove("open");
+      currentTermEl = termEl;
+      termEl.classList.add("open");
+
+      popTitle.textContent = info.title;
+      popBody.textContent = info.body;
+      popJump.textContent = info.linkText;
+      popJump.onclick = () => switchTab(info.tab, info.targetId);
+
+      popover.classList.add("show");
+      const rect = termEl.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      let top = rect.bottom + 8;
+      if (top + popRect.height > window.innerHeight - 12) top = Math.max(12, rect.top - popRect.height - 8);
+      let left = rect.left;
+      if (left + popRect.width > window.innerWidth - 12) left = Math.max(12, window.innerWidth - popRect.width - 12);
+      popover.style.top = `${top}px`;
+      popover.style.left = `${left}px`;
+    }
+
+    document.addEventListener("click", (e) => {
+      const termEl = e.target.closest(".term");
+      if (termEl) { e.stopPropagation(); showPopover(termEl); return; }
+      if (!e.target.closest("#popover")) hidePopover();
+    });
+    document.getElementById("pop-close").addEventListener("click", hidePopover);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") hidePopover(); });
+
+    // =========================================================================
+    // INTERACTIVE SIMULATOR (EXACT bisect_left(range(n * min(a,b,c)), n, key=count))
+    // =========================================================================
+    (() => {
+      const PRESETS = [
+        { n: 3n, a: 2n, b: 3n, c: 5n },
+        { n: 4n, a: 2n, b: 3n, c: 4n },
+        { n: 5n, a: 2n, b: 11n, c: 13n },
+        { n: 7n, a: 7n, b: 7n, c: 7n },
+        { n: 1000000000n, a: 2n, b: 217983653n, c: 336916467n }
+      ];
+
+      function gcd(x, y) { while (y !== 0n) { const t = x % y; x = y; y = t; } return x; }
+      function lcm(x, y) { return (x / gcd(x, y)) * y; }
+      function minBig(x, y) { return x < y ? x : y; }
+      function fmt(big) { return big.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+      function computeBreakdown(x, p) {
+        const ta = x / p.a, tb = x / p.b, tc = x / p.c;
+        const tab = x / p.ab, tac = x / p.ac, tbc = x / p.bc, tabc = x / p.abc;
+        const total = ta + tb + tc - tab - tac - tbc + tabc;
+        return { ta, tb, tc, tab, tac, tbc, tabc, total };
+      }
+
+      function buildTrace(n, a, b, c) {
+        const ab = lcm(a, b), ac = lcm(a, c), bc = lcm(b, c), abc = lcm(ab, c);
+        const params = { n, a, b, c, ab, ac, bc, abc };
+        const initHi = n * minBig(a, minBig(b, c));
+
+        let lo = 0n, hi = initHi;
+        const steps = [];
+        let stepNum = 1;
+
+        while (lo < hi) {
+          const mid = (lo + hi) / 2n;
+          const bd = computeBreakdown(mid, params);
+          const lt = bd.total < n;
+          const nextLo = lt ? mid + 1n : lo;
+          const nextHi = lt ? hi : mid;
+          steps.push({ stepNum, lo, mid, hi, bd, geq: !lt, nextLo, nextHi, done: false });
+          lo = nextLo; hi = nextHi; stepNum++;
+        }
+
+        const finalBd = computeBreakdown(lo, params);
+        steps.push({ stepNum, lo, mid: lo, hi, bd: finalBd, geq: true, nextLo: lo, nextHi: hi, done: true });
+        return { params, initHi, steps };
+      }
+
+      let state = null, curIdx = 0, playTimer = null, activeVennTerm = null;
+
+      const inN = document.getElementById("in-n"), inA = document.getElementById("in-a"),
+            inB = document.getElementById("in-b"), inC = document.getElementById("in-c"),
+            errBox = document.getElementById("error-msg"), stepInd = document.getElementById("step-indicator"),
+            mLo = document.getElementById("m-lo"), mMid = document.getElementById("m-mid"),
+            mHi = document.getElementById("m-hi"), mCnt = document.getElementById("m-cnt"),
+            mN = document.getElementById("m-n"), barActive = document.getElementById("bar-active"),
+            barMid = document.getElementById("bar-mid"), barMaxLabel = document.getElementById("bar-max-label"),
+            barLcmInfo = document.getElementById("bar-lcm-info"), decisionBox = document.getElementById("decision-box"),
+            decisionTitle = document.getElementById("decision-title"), decisionText = document.getElementById("decision-text"),
+            traceBody = document.getElementById("trace-body"), nlWrap = document.getElementById("number-line-wrap"),
+            nlEl = document.getElementById("number-line"), vennPills = document.getElementById("venn-pills"),
+            vennExplainText = document.getElementById("venn-explain-text");
+
+      const btnReset = document.getElementById("btn-reset"), btnPrev = document.getElementById("btn-prev"),
+            btnNext = document.getElementById("btn-next"), btnPlay = document.getElementById("btn-play"),
+            btnRun = document.getElementById("btn-run");
+
+      function stopPlay() {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; btnPlay.textContent = "▶ Auto Play"; }
+      }
+
+      function highlightVenn(termKey) {
+        activeVennTerm = termKey;
+        const map = { a: "v-a", b: "v-b", c: "v-c", ab: "v-ab", ac: "v-ac", bc: "v-bc", abc: "v-abc" };
+        ["v-a", "v-b", "v-c"].forEach(id => document.getElementById(id).setAttribute("stroke-width", "2"));
+        ["v-ab", "v-ac", "v-bc", "v-abc"].forEach(id => {
+          const el = document.getElementById(id);
+          el.setAttribute("fill", "transparent"); el.setAttribute("stroke", "transparent");
+        });
+        if (!termKey || !state) return;
+
+        const s = state.steps[curIdx], p = state.params, bd = s.bd;
+        const el = document.getElementById(map[termKey]);
+        if (["a", "b", "c"].includes(termKey)) {
+          el.setAttribute("stroke-width", "4");
+        } else if (termKey === "abc") {
+          el.setAttribute("fill", "var(--accent-soft)"); el.setAttribute("stroke", "var(--accent)");
+        } else {
+          el.setAttribute("fill", "var(--bad-soft)"); el.setAttribute("stroke", "var(--bad)");
+        }
+
+        const desc = {
+          a: `+⌊${fmt(s.mid)} / ${fmt(p.a)}⌋ = +${fmt(bd.ta)} multiples of a=${fmt(p.a)}.`,
+          b: `+⌊${fmt(s.mid)} / ${fmt(p.b)}⌋ = +${fmt(bd.tb)} multiples of b=${fmt(p.b)}.`,
+          c: `+⌊${fmt(s.mid)} / ${fmt(p.c)}⌋ = +${fmt(bd.tc)} multiples of c=${fmt(p.c)}.`,
+          ab: `−⌊${fmt(s.mid)} / lcm(a,b)=${fmt(p.ab)}⌋ = −${fmt(bd.tab)} (remove a∩b double-count).`,
+          ac: `−⌊${fmt(s.mid)} / lcm(a,c)=${fmt(p.ac)}⌋ = −${fmt(bd.tac)} (remove a∩c double-count).`,
+          bc: `−⌊${fmt(s.mid)} / lcm(b,c)=${fmt(p.bc)}⌋ = −${fmt(bd.tbc)} (remove b∩c double-count).`,
+          abc: `+⌊${fmt(s.mid)} / lcm(a,b,c)=${fmt(p.abc)}⌋ = +${fmt(bd.tabc)} (add back a∩b∩c).`
+        };
+        vennExplainText.textContent = desc[termKey];
+        Array.from(vennPills.children).forEach(btn => btn.classList.toggle("active", btn.dataset.term === termKey));
+      }
+
+      function renderVennPills(step, p) {
+        const bd = step.bd;
+        const terms = [
+          { key: "a", label: `+⌊${fmt(step.mid)}/${fmt(p.a)}⌋=${fmt(bd.ta)}`, cls: "term-plus" },
+          { key: "b", label: `+⌊${fmt(step.mid)}/${fmt(p.b)}⌋=${fmt(bd.tb)}`, cls: "term-plus" },
+          { key: "c", label: `+⌊${fmt(step.mid)}/${fmt(p.c)}⌋=${fmt(bd.tc)}`, cls: "term-plus" },
+          { key: "ab", label: `−⌊${fmt(step.mid)}/${fmt(p.ab)}⌋=${fmt(bd.tab)}`, cls: "term-minus" },
+          { key: "ac", label: `−⌊${fmt(step.mid)}/${fmt(p.ac)}⌋=${fmt(bd.tac)}`, cls: "term-minus" },
+          { key: "bc", label: `−⌊${fmt(step.mid)}/${fmt(p.bc)}⌋=${fmt(bd.tbc)}`, cls: "term-minus" },
+          { key: "abc", label: `+⌊${fmt(step.mid)}/${fmt(p.abc)}⌋=${fmt(bd.tabc)}`, cls: "term-triple" }
+        ];
+        vennPills.innerHTML = "";
+        terms.forEach(t => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pill " + t.cls + (activeVennTerm === t.key ? " active" : "");
+          btn.dataset.term = t.key;
+          btn.textContent = t.label;
+          btn.addEventListener("click", () => highlightVenn(t.key));
+          vennPills.appendChild(btn);
+        });
+        if (activeVennTerm) highlightVenn(activeVennTerm);
+        else vennExplainText.textContent =
+          `count(${fmt(step.mid)}) = ${fmt(bd.ta)}+${fmt(bd.tb)}+${fmt(bd.tc)} − ${fmt(bd.tab)}−${fmt(bd.tac)}−${fmt(bd.tbc)} + ${fmt(bd.tabc)} = ${fmt(bd.total)}.`;
+      }
+
+      function renderNumberLine(step, p, initHi) {
+        if (initHi > 50n) { nlWrap.style.display = "none"; return; }
+        nlWrap.style.display = "block";
+        nlEl.innerHTML = "";
+        const hiNum = Number(initHi);
+        for (let i = 0; i <= hiNum; i++) {
+          const x = BigInt(i);
+          const isUgly = x > 0n && ((x % p.a === 0n) || (x % p.b === 0n) || (x % p.c === 0n));
+          const cnt = computeBreakdown(x, p).total;
+          const cell = document.createElement("div");
+          cell.className = "num-cell";
+          if (isUgly) cell.classList.add("ugly");
+          if (x < step.lo || x > step.hi) cell.classList.add("eliminated");
+          if (!step.done && x === step.mid) cell.classList.add("is-mid");
+          if (step.done && x === step.lo) cell.classList.add("is-ans");
+
+          const ptrs = [];
+          if (step.done && x === step.lo) ptrs.push("ANS");
+          else {
+            if (x === step.lo) ptrs.push("lo");
+            if (x === step.mid) ptrs.push("mid");
+            if (x === step.hi) ptrs.push("hi");
+          }
+          cell.innerHTML = `
+            <div class="xval">${i}</div>
+            <div class="cval">c=${cnt}</div>
+            <div class="ptr" style="color:${step.done && x === step.lo ? 'var(--ok)' : (x === step.mid ? 'var(--amber)' : 'var(--accent)')}">${ptrs.join("/")}</div>
+          `;
+          nlEl.appendChild(cell);
+        }
+      }
+
+      function renderStep() {
+        const { params, initHi, steps } = state;
+        const s = steps[curIdx];
+        stepInd.textContent = `Step ${curIdx + 1} / ${steps.length}` + (s.done ? " (Returned)" : "");
+        mLo.textContent = fmt(s.lo);
+        mMid.textContent = fmt(s.mid);
+        mHi.textContent = fmt(s.hi);
+        mCnt.textContent = fmt(s.bd.total);
+        mCnt.className = "val " + (s.geq ? "c-ok" : "c-bad");
+        mN.textContent = fmt(params.n);
+
+        const span = Number(initHi) || 1;
+        barActive.style.left = `${(Number(s.lo) / span) * 100}%`;
+        barActive.style.width = `${Math.max(0.5, ((Number(s.hi) - Number(s.lo)) / span) * 100)}%`;
+        barMid.style.left = `${(Number(s.mid) / span) * 100}%`;
+        barMaxLabel.textContent = `M = ${fmt(initHi)}`;
+        barLcmInfo.textContent = `ab=${fmt(params.ab)} · ac=${fmt(params.ac)} · bc=${fmt(params.bc)} · abc=${fmt(params.abc)}`;
+
+        if (s.done) {
+          decisionBox.className = "callout green";
+          decisionTitle.textContent = `bisect_left returns ${fmt(s.lo)}`;
+          const divs = [];
+          if (s.lo % params.a === 0n) divs.push(`a=${fmt(params.a)}`);
+          if (s.lo % params.b === 0n) divs.push(`b=${fmt(params.b)}`);
+          if (s.lo % params.c === 0n) divs.push(`c=${fmt(params.c)}`);
+          decisionText.innerHTML =
+            `<code>lo == hi == ${fmt(s.lo)}</code>. Smallest integer with <code>count(${fmt(s.lo)}) = ${fmt(s.bd.total)} ≥ ${fmt(params.n)}</code>, divisible by <strong>${divs.join(", ")}</strong>.`;
+        } else if (s.geq) {
+          decisionBox.className = "callout green";
+          decisionTitle.textContent = `count(${fmt(s.mid)}) = ${fmt(s.bd.total)} ≥ ${fmt(params.n)} → hi = mid`;
+          decisionText.innerHTML =
+            `At least <code>${fmt(params.n)}</code> ugly numbers exist ≤ <code>${fmt(s.mid)}</code>. Keep <code>mid</code> in play and search left: <code>hi = ${fmt(s.mid)}</code>.`;
+        } else {
+          decisionBox.className = "callout amber";
+          decisionTitle.textContent = `count(${fmt(s.mid)}) = ${fmt(s.bd.total)} < ${fmt(params.n)} → lo = mid + 1`;
+          decisionText.innerHTML =
+            `Too few ugly numbers ≤ <code>${fmt(s.mid)}</code>. Discard <code>[lo, mid]</code> and move right: <code>lo = ${fmt(s.mid + 1n)}</code>.`;
+        }
+
+        btnReset.disabled = curIdx === 0;
+        btnPrev.disabled = curIdx === 0;
+        btnNext.disabled = curIdx === steps.length - 1;
+
+        Array.from(traceBody.children).forEach((tr, i) => tr.classList.toggle("active-row", i === curIdx));
+        renderVennPills(s, params);
+        renderNumberLine(s, params, initHi);
+      }
+
+      function renderTraceTable() {
+        const { params, steps } = state;
+        traceBody.innerHTML = "";
+        steps.forEach((s, idx) => {
+          const tr = document.createElement("tr");
+          const cmp = s.done ? `lo == hi` : (s.geq ? `${fmt(s.bd.total)} ≥ ${fmt(params.n)}` : `${fmt(s.bd.total)} < ${fmt(params.n)}`);
+          const upd = s.done ? `return ${fmt(s.lo)}` : (s.geq ? `hi = ${fmt(s.mid)}` : `lo = ${fmt(s.mid + 1n)}`);
+          tr.innerHTML = `
+            <td>${s.stepNum}</td>
+            <td class="c-lo">${fmt(s.lo)}</td>
+            <td class="c-mid">${fmt(s.mid)}</td>
+            <td class="c-hi">${fmt(s.hi)}</td>
+            <td class="${s.geq ? 'c-ok' : 'c-bad'}">${fmt(s.bd.total)}</td>
+            <td>${cmp}</td>
+            <td>${upd}</td>
+          `;
+          tr.addEventListener("click", () => { stopPlay(); curIdx = idx; renderStep(); });
+          traceBody.appendChild(tr);
+        });
+      }
+
+      function runSimulation(n, a, b, c) {
+        stopPlay();
+        errBox.style.display = "none";
+        if (n < 1n || a < 1n || b < 1n || c < 1n) {
+          errBox.textContent = "All inputs n, a, b, c must be positive integers ≥ 1.";
+          errBox.style.display = "block";
+          return;
+        }
+        state = buildTrace(n, a, b, c);
+        curIdx = 0; activeVennTerm = null;
+        renderTraceTable(); renderStep();
+      }
+
+      document.getElementById("presets-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-preset]");
+        if (!btn) return;
+        const p = PRESETS[Number(btn.dataset.preset)];
+        inN.value = p.n.toString(); inA.value = p.a.toString();
+        inB.value = p.b.toString(); inC.value = p.c.toString();
+        document.querySelectorAll("#presets-bar button").forEach(b => b.classList.remove("preset-active"));
+        btn.classList.add("preset-active");
+        runSimulation(p.n, p.a, p.b, p.c);
+      });
+
+      btnRun.addEventListener("click", () => {
+        try {
+          const n = BigInt(inN.value.trim()), a = BigInt(inA.value.trim()),
+                b = BigInt(inB.value.trim()), c = BigInt(inC.value.trim());
+          document.querySelectorAll("#presets-bar button").forEach(b => b.classList.remove("preset-active"));
+          runSimulation(n, a, b, c);
+        } catch {
+          errBox.textContent = "Please enter valid positive integers.";
+          errBox.style.display = "block";
+        }
+      });
+
+      btnReset.addEventListener("click", () => { stopPlay(); curIdx = 0; renderStep(); });
+      btnPrev.addEventListener("click", () => { stopPlay(); if (curIdx > 0) { curIdx--; renderStep(); } });
+      btnNext.addEventListener("click", () => { stopPlay(); if (curIdx < state.steps.length - 1) { curIdx++; renderStep(); } });
+      btnPlay.addEventListener("click", () => {
+        if (playTimer) { stopPlay(); return; }
+        if (curIdx >= state.steps.length - 1) { curIdx = 0; renderStep(); }
+        btnPlay.textContent = "⏸ Pause";
+        playTimer = setInterval(() => {
+          if (curIdx < state.steps.length - 1) { curIdx++; renderStep(); }
+          else stopPlay();
+        }, 750);
+      });
+
+      runSimulation(3n, 2n, 3n, 5n);
+    })();
+  </script>
+</body>
+</html>
