@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 264 — Ugly Number II | Min-Heap + Deduplication</title>
+  <script>
+    // Apply saved or system color mode before first paint to prevent flash
+    (function () {
+      const saved = localStorage.getItem("lc-theme-mode");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-mode", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <style>
+    /* =========================================================================
+       SWISS MINIMAL / LINEAR DESIGN SYSTEM (LIGHT + DARK)
+       ========================================================================= */
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 10px;
+      --radius-sm: 7px;
+    }
+
+    [data-mode="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f7f8fa;
+      --surface-3: #eef0f4;
+      --code-bg: #f7f8fa;
+      --border: #e4e7ec;
+      --border-strong: #cfd5df;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #667085;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --ok-border: rgba(5, 150, 105, 0.30);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.30);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.08);
+      --bad-border: rgba(220, 38, 38, 0.28);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --purple-border: rgba(124, 58, 237, 0.28);
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+      --kw: #7c3aed;
+      --fn: #2563eb;
+      --cm: #667085;
+      --num: #b45309;
+    }
+
+    [data-mode="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #222228;
+      --code-bg: #0d0d10;
+      --border: #27272e;
+      --border-strong: #3a3a44;
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.32);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.32);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.12);
+      --bad-border: rgba(248, 113, 113, 0.32);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+      --purple-border: rgba(167, 139, 250, 0.32);
+      --shadow: none;
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --kw: #c084fc;
+      --fn: #60a5fa;
+      --cm: #71717a;
+      --num: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 64px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+    .badge-num { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .badge-med { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+    .badge-app { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.6rem, 3vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .subtitle { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      align-items: center;
+    }
+
+    /* Segmented Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 22px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .tab-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 { margin: 14px 0 8px; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0 0 10px; color: var(--text-2); font-size: 0.94rem; }
+
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :not(pre) > code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: var(--text);
+    }
+
+    /* Interactive inline glossary term */
+    .term {
+      display: inline;
+      color: var(--accent);
+      border-bottom: 1.5px dashed var(--accent-border);
+      cursor: pointer;
+      font-weight: 500;
+      padding: 0 1px;
+      border-radius: 3px;
+      transition: background 0.12s ease;
+    }
+    .term:hover, .term.open { background: var(--accent-soft); }
+
+    /* Popover */
+    .popover {
+      position: fixed;
+      z-index: 999;
+      width: min(350px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-pop);
+      display: none;
+    }
+    .popover.show { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .popover-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .popover-close { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.95rem; padding: 2px 6px; }
+    .popover-close:hover { color: var(--text); }
+    .popover-body { font-size: 0.85rem; color: var(--text-2); margin-bottom: 10px; line-height: 1.5; }
+    .popover-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
+    .popover-link:hover { text-decoration: underline; }
+
+    /* Cards & Callouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .fyi-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    .fyi-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface-2);
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .callout.green { border-left-color: var(--ok); }
+    .callout.amber { border-left-color: var(--amber); }
+    .callout strong.title { display: block; margin-bottom: 3px; color: var(--text); font-size: 0.92rem; }
+
+    /* Interactive DAG Diagram */
+    .dag-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: center; }
+    @media (max-width: 780px) { .dag-layout { grid-template-columns: 1fr; } }
+    .dag-svg {
+      width: 100%;
+      display: block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    .term-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .pill {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .pill:hover, .pill.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    /* Simulator controls */
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+    button.ctrl {
+      font-family: var(--sans);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button.ctrl:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+    button.ctrl:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ctrl.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    button.ctrl.primary:hover:not(:disabled) { opacity: 0.92; }
+    button.ctrl.preset-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .inputs-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    .field { flex: 0 1 160px; }
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .step-indicator { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+
+    /* Live State Panel */
+    .state-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .metric .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--mono); }
+    .metric .val { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; margin-top: 2px; word-break: break-all; }
+    .c-accent { color: var(--accent); }
+    .c-amber { color: var(--amber); }
+    .c-purple { color: var(--purple); }
+    .c-ok { color: var(--ok); }
+    .c-bad { color: var(--bad); }
+
+    /* Candidate Expansion Cards */
+    .cand-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .cand-grid { grid-template-columns: 1fr; } }
+
+    .cand-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cand-card.pushed { border-color: var(--ok-border); background: var(--ok-soft); }
+    .cand-card.skipped { border-color: var(--amber-border); background: var(--amber-soft); }
+
+    .cand-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .cand-expr { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+    .cand-val { font-family: var(--mono); font-size: 1.08rem; font-weight: 700; color: var(--text); }
+    .cand-badge {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .cand-badge.pushed { background: var(--ok); color: #ffffff; }
+    .cand-badge.skipped { background: var(--amber); color: #ffffff; }
+    .cand-badge.idle { background: var(--surface-3); color: var(--muted); }
+
+    /* Heap & Sequence Chips */
+    .strip-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .strip-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+    }
+    .chip.root {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .chip.latest {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .chip.new-push {
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+    .chip.more {
+      border-style: dashed;
+      color: var(--muted);
+      background: transparent;
+    }
+
+    .decision-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 0.89rem;
+      color: var(--text-2);
+    }
+    .decision-box.done { border-left-color: var(--ok); background: var(--ok-soft); }
+
+    /* Trace Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr.trace-row { cursor: pointer; transition: background 0.1s ease; }
+    tr.trace-row:hover { background: var(--surface-2); }
+    tr.trace-row.active { background: var(--accent-soft); }
+    tr.trace-row.active td:first-child { color: var(--accent); font-weight: 700; }
+
+    /* Code Block */
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .kw { color: var(--kw); font-weight: 600; }
+    .fn { color: var(--fn); }
+    .cm { color: var(--cm); font-style: italic; }
+    .num { color: var(--num); }
+
+    /* Complexity & Pitfalls */
+    .complexity-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--accent); margin: 4px 0 6px; }
+    .pitfall-list { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 0.9rem; }
+    .pitfall-list li { margin-bottom: 8px; }
+    .pitfall-list li strong { color: var(--text); }
+
+    /* Tab 2 & Tab 3 Cards */
+    .stdlib-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .stdlib-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .stdlib-sig { font-family: var(--mono); font-size: 0.95rem; font-weight: 700; color: var(--accent); }
+
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .glossary-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 15px 16px;
+      scroll-margin-top: 20px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .glossary-item.highlight { border-color: var(--accent); background: var(--accent-soft); }
+    .glossary-item h3 { margin: 0 0 6px; font-size: 0.96rem; color: var(--text); }
+    .glossary-item p { margin: 0; font-size: 0.87rem; color: var(--text-2); }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="header-top">
+        <div class="badge-row">
+          <span class="badge badge-num">#264</span>
+          <span class="badge badge-med">Medium</span>
+          <span class="badge badge-app">Min-Heap + Hash Set</span>
+          <span class="badge">1 ≤ n ≤ 1690</span>
+        </div>
+        <button class="mode-toggle" id="modeToggle" type="button" aria-label="Toggle color theme">
+          <span id="modeIcon">◐</span>
+          <span id="modeLabel">Dark Mode</span>
+        </button>
+      </div>
+      <h1>Ugly Number II</h1>
+      <p class="subtitle">
+        Find the <code>n</code>-th positive integer whose prime factors are limited exclusively to <code>2</code>, <code>3</code>, and <code>5</code>.
+      </p>
+      <div class="header-links">
+        <a href="https://leetcode.com/problems/ugly-number-ii/description/" target="_blank" rel="noopener">LeetCode Problem ↗</a>
+        <a href="solution.py">View solution.py</a>
+        <a href="../1201-medium-ugly-number-iii/explanation.html">Compare with #1201 Ugly Number III →</a>
+      </div>
+    </header>
+
+    <!-- TABS NAV -->
+    <nav class="tabs-nav" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="walkthrough">
+        Walkthrough &amp; Simulator <span class="tab-pill">Core</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="stdlib">
+        Language &amp; Stdlib Deep Dive <span class="tab-pill">Python</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">
+        Concepts &amp; Glossary <span class="tab-pill">7 terms</span>
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         TAB 1: WALKTHROUGH & SIMULATOR
+         ===================================================================== -->
+    <div class="tab-panel active" id="tab-walkthrough" role="tabpanel">
+      <!-- Section 1: Problem & Intuition -->
+      <section>
+        <h2><span class="step-num">1</span> Intuition — Why Naive Fails &amp; The Core "Aha!"</h2>
+
+        <div class="callout amber" style="margin-top: 0;">
+          <strong class="title">Don't confuse #264 (Ugly Number II) with #1201 (Ugly Number III)!</strong>
+          In <strong>#264</strong>, an <span class="term" data-term="ugly-number">ugly number</span> has <em>only</em> prime factors from <code>{2, 3, 5}</code> — so <code>14 = 2 × 7</code> is <strong>NOT</strong> ugly, while <code>1</code> <strong>IS</strong> ugly (empty prime factorization).
+          The sequence begins: <code>1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, ...</code>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0; color: var(--bad);">Naive: Test Every Integer (TLE)</h3>
+            <p>
+              Walk <code>x = 1, 2, 3, ...</code> and repeatedly divide out <code>2</code>, <code>3</code>, and <code>5</code> to check if <code>x</code> reduces to <code>1</code>.
+            </p>
+            <p style="margin-bottom:0;">
+              At <code>n = 1690</code>, the answer is <code>2,123,366,400</code>! Testing over <strong>2.1 billion</strong> integers wastes 99.9999% of its work on non-ugly numbers.
+            </p>
+            <div class="fyi-box">
+              <span class="fyi-tag">FYI</span>
+              <span>
+                Rule of thumb (<span class="term" data-term="ops-per-sec">ops/sec heuristic</span>): 1 second ≈ <code>10⁷–10⁸</code> simple ops in Python (<code>10⁸–10⁹</code> in C++). Scanning <code>2.1 × 10⁹</code> integers guarantees <strong>Time Limit Exceeded (TLE)</strong>.
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top:0; color: var(--ok);">The "Aha!": Generate Only Ugly Numbers</h3>
+            <p>
+              Every ugly number <code>&gt; 1</code> is built by multiplying some smaller ugly number by <code>2</code>, <code>3</code>, or <code>5</code>.
+            </p>
+            <p>
+              Start from <code>1</code> and expand outward like a <span class="term" data-term="dijkstra-bfs">Best-First Search</span>:
+            </p>
+            <ul style="margin:0; padding-left:18px; font-size:0.9rem; color:var(--text-2);">
+              <li>Use a <span class="term" data-term="min-heap">min-heap</span> so we always pop the <strong>smallest</strong> unexpanded ugly number next.</li>
+              <li>Use a <span class="term" data-term="deduplication"><code>seen</code> hash table</span> so numbers reached by multiple paths (like <code>6</code>) are pushed only once.</li>
+              <li>Pop <code>n</code> times → the <code>n</code>-th popped value is the exact answer in just <code>1690</code> iterations!</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Visual Concept Breakdown -->
+      <section>
+        <h2><span class="step-num">2</span> Visual Breakdown — Expansion Graph &amp; Duplicate Collisions</h2>
+        <p>
+          Multiplying each popped ugly number by <code>2</code>, <code>3</code>, and <code>5</code> forms a directed graph (DAG). Notice how <code>1 × 5 = 5</code> is discovered <em>before</em> <code>2 × 2 = 4</code> — the min-heap sorts the frontier automatically, while <code>seen</code> catches <span class="term" data-term="dag-collision">multi-path collisions</span> like <code>2 × 3 = 3 × 2 = 6</code>.
+        </p>
+
+        <div class="dag-layout">
+          <svg class="dag-svg" viewBox="0 0 460 250" role="img" aria-label="Ugly number expansion graph showing 1 expanding to 2, 3, 5 and colliding at 6">
+            <defs>
+              <marker id="arr-def" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" />
+              </marker>
+              <marker id="arr-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+              </marker>
+              <marker id="arr-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--purple)" />
+              </marker>
+              <marker id="arr-5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+              </marker>
+              <marker id="arr-dup" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+              </marker>
+            </defs>
+
+            <!-- Edges from 1 -->
+            <g class="dag-edge" data-group="x2">
+              <line x1="68" y1="125" x2="155" y2="55" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-2)" />
+              <text x="103" y="80" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="700">×2</text>
+            </g>
+            <g class="dag-edge" data-group="x3">
+              <line x1="72" y1="125" x2="152" y2="125" stroke="var(--purple)" stroke-width="2" marker-end="url(#arr-3)" />
+              <text x="108" y="118" fill="var(--purple)" font-family="var(--mono)" font-size="11" font-weight="700">×3</text>
+            </g>
+            <g class="dag-edge" data-group="x5">
+              <line x1="68" y1="125" x2="155" y2="195" stroke="var(--ok)" stroke-width="2" marker-end="url(#arr-5)" />
+              <text x="103" y="177" fill="var(--ok)" font-family="var(--mono)" font-size="11" font-weight="700">×5</text>
+            </g>
+
+            <!-- Edges from 2 -->
+            <g class="dag-edge" data-group="x2">
+              <line x1="205" y1="44" x2="310" y2="30" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-2)" />
+              <text x="255" y="29" fill="var(--accent)" font-family="var(--mono)" font-size="11" font-weight="700">×2</text>
+            </g>
+            <g class="dag-edge" data-group="x3 dup">
+              <line x1="205" y1="53" x2="312" y2="90" stroke="var(--purple)" stroke-width="2" marker-end="url(#arr-3)" />
+              <text x="257" y="64" fill="var(--purple)" font-family="var(--mono)" font-size="11" font-weight="700">×3</text>
+            </g>
+            <g class="dag-edge" data-group="x5">
+              <line x1="200" y1="62" x2="313" y2="152" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-5)" />
+              <text x="228" y="102" fill="var(--ok)" font-family="var(--mono)" font-size="10" font-weight="700">×5</text>
+            </g>
+
+            <!-- Edges from 3 -->
+            <g class="dag-edge" data-group="x2 dup">
+              <line x1="205" y1="120" x2="312" y2="100" stroke="var(--amber)" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arr-dup)" />
+              <text x="242" y="124" fill="var(--amber)" font-family="var(--mono)" font-size="10" font-weight="700">×2 (skip!)</text>
+            </g>
+            <g class="dag-edge" data-group="x3">
+              <line x1="205" y1="133" x2="312" y2="210" stroke="var(--purple)" stroke-width="1.6" marker-end="url(#arr-3)" />
+              <text x="242" y="185" fill="var(--purple)" font-family="var(--mono)" font-size="10" font-weight="700">×3</text>
+            </g>
+
+            <!-- Nodes -->
+            <!-- 1 -->
+            <circle cx="48" cy="125" r="22" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.2" />
+            <text x="48" y="130" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="14" font-weight="700">1</text>
+
+            <!-- 2, 3, 5 -->
+            <circle cx="180" cy="48" r="22" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.8" />
+            <text x="180" y="53" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="14" font-weight="700">2</text>
+
+            <circle cx="180" cy="125" r="22" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.8" />
+            <text x="180" y="130" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="14" font-weight="700">3</text>
+
+            <circle cx="180" cy="202" r="22" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.8" />
+            <text x="180" y="207" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="14" font-weight="700">5</text>
+
+            <!-- 4, 6 (collision!), 10, 9 -->
+            <circle cx="338" cy="28" r="20" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="338" y="33" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="13" font-weight="700">4</text>
+
+            <circle cx="338" cy="95" r="21" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2.2" />
+            <text x="338" y="100" text-anchor="middle" fill="var(--amber)" font-family="var(--mono)" font-size="14" font-weight="700">6</text>
+            <text x="368" y="99" fill="var(--amber)" font-family="var(--mono)" font-size="10" font-weight="700">in seen!</text>
+
+            <circle cx="338" cy="160" r="20" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="338" y="165" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="13" font-weight="700">10</text>
+
+            <circle cx="338" cy="220" r="20" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="338" y="225" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="13" font-weight="700">9</text>
+          </svg>
+
+          <div>
+            <p style="margin-bottom:8px;">Highlight edges in the graph:</p>
+            <div class="term-pills" id="dagPills">
+              <button class="pill active" data-filter="all" type="button">All edges</button>
+              <button class="pill" data-filter="x2" type="button">×2 branch</button>
+              <button class="pill" data-filter="x3" type="button">×3 branch</button>
+              <button class="pill" data-filter="x5" type="button">×5 branch</button>
+              <button class="pill" data-filter="dup" type="button">6 collision</button>
+            </div>
+            <div class="callout green" style="margin-bottom:0;">
+              <strong class="title">Why Popping <code>n</code> Times Always Works (Correctness)</strong>
+              Because every child is strictly larger than its parent (<code>2u, 3u, 5u &gt; u</code> for all <code>u ≥ 1</code>), no future expansion can ever produce a number smaller than the current heap minimum <code>heap[0]</code>. Therefore, the popped sequence is guaranteed to be <strong>strictly increasing</strong> and never misses any ugly number.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Interactive Simulator -->
+      <section>
+        <h2><span class="step-num">3</span> Interactive Step-by-Step Simulator</h2>
+        <p>
+          Watch the min-heap pop the smallest ugly number, test <code>×2</code>, <code>×3</code>, and <code>×5</code> against <code>seen</code>, and push only unseen candidates.
+        </p>
+
+        <div class="presets" id="presetRow">
+          <button class="ctrl preset-active" data-n="10" type="button">Example 1 (n=10)</button>
+          <button class="ctrl" data-n="1" type="button">Example 2 (n=1)</button>
+          <button class="ctrl" data-n="6" type="button">First Collision (n=6)</button>
+          <button class="ctrl" data-n="15" type="button">Medium (n=15)</button>
+          <button class="ctrl" data-n="1690" type="button">Max Stress (n=1690)</button>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field">
+            <label for="inputN">n (1 to 1690)</label>
+            <input id="inputN" type="number" min="1" max="1690" value="10" />
+          </div>
+          <button class="ctrl primary" id="runBtn" type="button">Run Simulation</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="btn-group">
+            <button class="ctrl" id="resetBtn" type="button">⟲ Reset</button>
+            <button class="ctrl" id="prevBtn" type="button">← Prev</button>
+            <button class="ctrl primary" id="nextBtn" type="button">Next →</button>
+            <button class="ctrl" id="playBtn" type="button">▶ Auto Play</button>
+            <button class="ctrl" id="endBtn" type="button">⏭ Final Step</button>
+          </div>
+          <span class="step-indicator" id="stepIndicator">Step 0 / 10</span>
+        </div>
+
+        <!-- Live State -->
+        <div class="state-panel">
+          <div class="metrics-row">
+            <div class="metric">
+              <div class="label">Popped (num)</div>
+              <div class="val c-ok" id="mPopped">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Remaining n</div>
+              <div class="val c-accent" id="mRem">10</div>
+            </div>
+            <div class="metric">
+              <div class="label">Heap Min (next)</div>
+              <div class="val c-purple" id="mHeapMin">1</div>
+            </div>
+            <div class="metric">
+              <div class="label">Heap Size</div>
+              <div class="val" id="mHeapSize">1</div>
+            </div>
+            <div class="metric">
+              <div class="label">Seen Size</div>
+              <div class="val" id="mSeenSize">1</div>
+            </div>
+          </div>
+
+          <div class="cand-grid" id="candGrid">
+            <div class="cand-card">
+              <div class="cand-top">
+                <span class="cand-expr">num × 2</span>
+                <span class="cand-badge idle">Waiting</span>
+              </div>
+              <div class="cand-val">—</div>
+            </div>
+            <div class="cand-card">
+              <div class="cand-top">
+                <span class="cand-expr">num × 3</span>
+                <span class="cand-badge idle">Waiting</span>
+              </div>
+              <div class="cand-val">—</div>
+            </div>
+            <div class="cand-card">
+              <div class="cand-top">
+                <span class="cand-expr">num × 5</span>
+                <span class="cand-badge idle">Waiting</span>
+              </div>
+              <div class="cand-val">—</div>
+            </div>
+          </div>
+
+          <div class="strip-box">
+            <div class="strip-label">
+              <span>Min-Heap Contents (Sorted Preview, root = smallest)</span>
+              <span id="heapCountNote">1 item</span>
+            </div>
+            <div class="chip-row" id="heapChips"></div>
+          </div>
+
+          <div class="strip-box">
+            <div class="strip-label">
+              <span>Extracted Ugly Sequence (Popped Order)</span>
+              <span id="seqCountNote">0 / 10</span>
+            </div>
+            <div class="chip-row" id="seqChips"></div>
+          </div>
+
+          <div class="decision-box" id="decisionBox">
+            Initialized <code>heap = [1]</code> and <code>seen = {1: True}</code>. Click <strong>Next</strong> to pop the 1st ugly number.
+          </div>
+        </div>
+
+        <!-- Trace Table -->
+        <h3 style="margin-top:0;">Iteration Trace Table <span style="font-weight:400; color:var(--muted); font-size:0.82rem;">(click any row to jump to that step)</span></h3>
+        <div class="table-wrap" id="traceWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Iter</th>
+                <th>Popped (num)</th>
+                <th>num × 2</th>
+                <th>num × 3</th>
+                <th>num × 5</th>
+                <th>Heap Size</th>
+                <th>Next Min</th>
+                <th>n after</th>
+              </tr>
+            </thead>
+            <tbody id="traceBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 4: Code, Pitfalls & Complexity -->
+      <section>
+        <h2><span class="step-num">4</span> Annotated Code, Pitfalls &amp; Complexity</h2>
+        <pre><code><span class="kw">import</span> heapq
+
+<span class="kw">class</span> <span class="fn">Solution</span>:
+    <span class="kw">def</span> <span class="fn">nthUglyNumber</span>(self, n: int) -&gt; int:
+        heap = [<span class="num">1</span>]
+        seen = {<span class="num">1</span>: <span class="kw">True</span>}
+
+        <span class="kw">while</span> n:
+            num = heapq.<span class="fn">heappop</span>(heap)          <span class="cm"># Always extract the smallest ugly number</span>
+            <span class="kw">if</span> num * <span class="num">2</span> <span class="kw">not in</span> seen:
+                heapq.<span class="fn">heappush</span>(heap, num * <span class="num">2</span>)  <span class="cm"># Enqueue unseen ×2 candidate</span>
+                seen[num * <span class="num">2</span>] = <span class="kw">True</span>
+            <span class="kw">if</span> num * <span class="num">3</span> <span class="kw">not in</span> seen:
+                heapq.<span class="fn">heappush</span>(heap, num * <span class="num">3</span>)  <span class="cm"># Enqueue unseen ×3 candidate</span>
+                seen[num * <span class="num">3</span>] = <span class="kw">True</span>
+            <span class="kw">if</span> num * <span class="num">5</span> <span class="kw">not in</span> seen:
+                heapq.<span class="fn">heappush</span>(heap, num * <span class="num">5</span>)  <span class="cm"># Enqueue unseen ×5 candidate</span>
+                seen[num * <span class="num">5</span>] = <span class="kw">True</span>
+            n -= <span class="num">1</span>
+
+        <span class="kw">return</span> num</code></pre>
+
+        <h3>Watch Out / Pitfalls</h3>
+        <ul class="pitfall-list">
+          <li>
+            <strong>Skipping deduplication (<code>seen</code>):</strong> Without <code>seen</code>, <code>6</code> is pushed twice (<code>2×3</code> and <code>3×2</code>), <code>12</code> is pushed three times, etc. Popping duplicates shifts the count and returns the wrong answer.
+          </li>
+          <li>
+            <strong><span class="term" data-term="int-overflow">32-bit integer overflow</span> in C++ / Java / Go:</strong> At <code>n = 1690</code>, <code>num = 2,123,366,400</code>, so <code>num * 5 = 10,616,832,000</code> overflows signed 32-bit <code>int</code> (<code>2,147,483,647</code>). Python's arbitrary-precision <code>int</code> handles it automatically, but statically typed languages must use <code>long</code> / <code>int64</code>.
+          </li>
+          <li>
+            <strong><code>dict</code> vs. <code>set</code>:</strong> <code>seen = {1: True}</code> and <code>seen = {1}</code> have identical <code>O(1)</code> average lookup time, though a <code>set</code> saves a bit of memory since it doesn't store boolean values.
+          </li>
+          <li>
+            <strong>Alternative $O(n)$ 3-Pointer DP:</strong> You can also maintain three pointers (<code>i2, i3, i5</code>) into an output array for $O(n)$ time. The Min-Heap approach is $O(n \log n)$ — plenty fast for <code>n ≤ 1690</code> — and generalizes directly to arbitrary prime lists (e.g., LeetCode 313 <em>Super Ugly Number</em>).
+          </li>
+        </ul>
+
+        <h3>Complexity Analysis</h3>
+        <div class="grid-2">
+          <div class="card">
+            <div class="label mono" style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Time Complexity</div>
+            <div class="complexity-val">O(n log n)</div>
+            <p style="margin-bottom:0; font-size:0.88rem;">
+              We run <code>n</code> iterations. Each iteration performs <code>1</code> <code>heappop</code> and up to <code>3</code> <code>heappush</code> operations on a heap of size at most <code>2n + 1</code>. Each heap operation costs <code>O(log n)</code>, and hash lookups in <code>seen</code> are <code>O(1)</code> average. At <code>n = 1690</code>, that's only ~20,000 simple ops.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label mono" style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Space Complexity</div>
+            <div class="complexity-val">O(n)</div>
+            <p style="margin-bottom:0; font-size:0.88rem;">
+              Each iteration adds at most <code>3</code> new entries to <code>seen</code> (≤ <code>3n + 1</code> total) and increases the net heap size by at most <code>2</code> (≤ <code>2n + 1</code> elements). Both scale linearly with <code>n</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 2: LANGUAGE & STDLIB DEEP DIVE
+         ===================================================================== -->
+    <div class="tab-panel" id="tab-stdlib" role="tabpanel">
+      <section>
+        <h2><span class="step-num">Py</span> Python Standard Library &amp; Internals</h2>
+        <p>Every built-in module and data structure used in <code>solution.py</code>, how it works under the hood, and its performance characteristics.</p>
+
+        <div class="stdlib-card">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">heapq.heappush(heap, item) &amp; heapq.heappop(heap)</span>
+            <span class="badge">O(log H) time · O(1) aux space</span>
+          </div>
+          <p>
+            Python's <code>heapq</code> module operates <strong>in-place on a regular <code>list</code></strong>, maintaining the <strong>min-heap invariant</strong>: for every index <code>k</code>, <code>heap[k] &lt;= heap[2*k + 1]</code> and <code>heap[k] &lt;= heap[2*k + 2]</code>.
+          </p>
+          <ul class="pitfall-list" style="margin-top:6px;">
+            <li><strong><code>heappush</code>:</strong> Appends <code>item</code> to the end of the list and <em>sifts it up</em> along parent indices <code>(i - 1) // 2</code> until the invariant holds.</li>
+            <li><strong><code>heappop</code>:</strong> Removes and returns <code>heap[0]</code> (the smallest element), moves the last list element to index <code>0</code>, and <em>sifts it down</em> by swapping with the smaller child.</li>
+            <li><strong>Why it fits here:</strong> We only ever need the <em>minimum</em> frontier element. A full sort after every insertion would cost <code>O(n log n)</code> per step (<code>O(n² log n)</code> total), whereas a min-heap gives us the minimum in <code>O(log n)</code>.</li>
+            <li><strong>Note:</strong> <code>heapq</code> is always a <em>min-heap</em>. For a max-heap in Python, you negate values on push/pop (or wrap them).</li>
+          </ul>
+        </div>
+
+        <div class="stdlib-card">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">seen = {1: True} (dict) vs. seen = {1} (set)</span>
+            <span class="badge">O(1) avg lookup &amp; insert</span>
+          </div>
+          <p>
+            Both <code>dict</code> and <code>set</code> in CPython are implemented as open-addressing hash tables. Checking <code>num * 2 not in seen</code> hashes the integer and probes the table in <code>O(1)</code> average time.
+          </p>
+          <p style="margin-bottom:0;">
+            <strong>Tip:</strong> When you only need membership testing (no associated value), a <code>set</code> (<code>seen = {1}</code>, <code>seen.add(x)</code>) expresses intent more directly and avoids storing a pointer to <code>True</code> for every entry — though <code>dict</code> is functionally identical and passes with the exact same Big-O complexity.
+          </p>
+        </div>
+
+        <div class="stdlib-card" style="margin-bottom:0;">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">Python int (Arbitrary Precision)</span>
+            <span class="badge">No 32-bit / 64-bit Overflow</span>
+          </div>
+          <p style="margin-bottom:0;">
+            Unlike C++ (<code>int</code>) or Java (<code>int</code>), Python's <code>int</code> automatically allocates more digits when values exceed machine word size. At <code>n = 1690</code>, <code>num * 5 = 10,616,832,000</code> (which exceeds <code>2³¹ - 1 = 2,147,483,647</code>) works seamlessly without silent wrap-around.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 3: CONCEPTS & GLOSSARY
+         ===================================================================== -->
+    <div class="tab-panel" id="tab-glossary" role="tabpanel">
+      <section>
+        <h2><span class="step-num">Az</span> Concepts &amp; Glossary</h2>
+        <p>Quick reference for every algorithmic and mathematical term used in Tab 1.</p>
+
+        <div class="glossary-grid">
+          <div class="glossary-item" id="g-ugly-number">
+            <h3>Ugly Number (5-Smooth / Hamming Number)</h3>
+            <p>A positive integer whose prime factorization contains no prime factors other than <code>2</code>, <code>3</code>, and <code>5</code>: <code>2ᵃ · 3ᵇ · 5ᶜ</code> with <code>a, b, c ≥ 0</code>. By convention, <code>1 = 2⁰·3⁰·5⁰</code> is the 1st ugly number.</p>
+          </div>
+          <div class="glossary-item" id="g-min-heap">
+            <h3>Min-Heap (Priority Queue)</h3>
+            <p>A complete binary tree where every parent is less than or equal to its children. Guarantees <code>O(1)</code> peek of the minimum element and <code>O(log H)</code> insertion and extraction of the minimum.</p>
+          </div>
+          <div class="glossary-item" id="g-deduplication">
+            <h3>Deduplication (Visited Set)</h3>
+            <p>Recording every generated value in an <code>O(1)</code> hash table (<code>set</code> or <code>dict</code>) before enqueueing it so the same number is never processed more than once.</p>
+          </div>
+          <div class="glossary-item" id="g-dijkstra-bfs">
+            <h3>Best-First Search (Dijkstra-Style Expansion)</h3>
+            <p>Exploring a state graph by always popping the lowest-value frontier node from a min-heap and generating its neighbors. Because edge multipliers (<code>×2, ×3, ×5</code>) are all <code>&gt; 1</code>, nodes are popped in exact sorted order.</p>
+          </div>
+          <div class="glossary-item" id="g-dag-collision">
+            <h3>Multi-Path Collision (Diamond in a DAG)</h3>
+            <p>When distinct multiplication sequences lead to the same integer — e.g., <code>1 → 2 → 6</code> (<code>×2, ×3</code>) and <code>1 → 3 → 6</code> (<code>×3, ×2</code>). Since multiplication is commutative, collisions happen constantly for composite ugly numbers.</p>
+          </div>
+          <div class="glossary-item" id="g-ops-per-sec">
+            <h3>Operations per Second (TLE Heuristic)</h3>
+            <p>Online judges typically allow 1–2 seconds per test case. Python handles roughly <code>10⁷–10⁸</code> simple operations per second (C++ handles <code>10⁸–10⁹</code>). Any <code>O(answer)</code> loop up to <code>2.1 × 10⁹</code> will time out.</p>
+          </div>
+          <div class="glossary-item" id="g-int-overflow">
+            <h3>32-bit Signed Integer Overflow</h3>
+            <p>A signed 32-bit integer caps at <code>2³¹ - 1 = 2,147,483,647</code>. While the 1690th ugly number (<code>2,123,366,400</code>) fits, multiplying it by <code>2</code>, <code>3</code>, or <code>5</code> while pushing candidates overflows 32-bit <code>int</code> in C++/Java/Go.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Self-contained interactive walkthrough for LeetCode #264 (Ugly Number II) · Works offline via <code>file://</code>
+    </footer>
+  </div>
+
+  <!-- FLOATING GLOSSARY POPOVER -->
+  <div class="popover" id="popover" role="dialog" aria-hidden="true">
+    <div class="popover-header">
+      <span class="popover-title" id="popTitle">Term</span>
+      <button class="popover-close" id="popClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="popover-body" id="popBody"></div>
+    <button class="popover-link" id="popJump" type="button">View in Concepts &amp; Glossary →</button>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. THEME TOGGLE (LIGHT / DARK)
+       ========================================================================= */
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("modeToggle");
+      const label = document.getElementById("modeLabel");
+      const icon = document.getElementById("modeIcon");
+
+      function syncButton() {
+        const isDark = root.getAttribute("data-mode") === "dark";
+        label.textContent = isDark ? "Light Mode" : "Dark Mode";
+        icon.textContent = isDark ? "☀" : "◐";
+      }
+      syncButton();
+
+      btn.addEventListener("click", () => {
+        const next = root.getAttribute("data-mode") === "dark" ? "light" : "dark";
+        root.setAttribute("data-mode", next);
+        localStorage.setItem("lc-theme-mode", next);
+        syncButton();
+      });
+    })();
+
+    /* =========================================================================
+       2. TABS NAVIGATION
+       ========================================================================= */
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    function switchTab(tabId) {
+      tabBtns.forEach((b) => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach((p) => {
+        p.classList.toggle("active", p.id === `tab-${tabId}`);
+      });
+    }
+
+    tabBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    /* =========================================================================
+       3. INLINE GLOSSARY POPOVERS
+       ========================================================================= */
+    const GLOSSARY = {
+      "ugly-number": {
+        title: "Ugly Number (5-Smooth)",
+        body: "A positive integer of the form 2ᵃ · 3ᵇ · 5ᶜ (a, b, c ≥ 0). No prime factors other than 2, 3, or 5 are allowed. 1 is the 1st ugly number."
+      },
+      "min-heap": {
+        title: "Min-Heap (Priority Queue)",
+        body: "A binary tree stored in an array where the smallest element is always at index 0. Supports O(log H) push and pop of the minimum."
+      },
+      "deduplication": {
+        title: "Deduplication (seen Hash Table)",
+        body: "Tracking every generated integer in an O(1) hash table so duplicates (like 2×3=6 and 3×2=6) are never pushed into the heap twice."
+      },
+      "dijkstra-bfs": {
+        title: "Best-First Search",
+        body: "Expanding the smallest frontier element first using a min-heap. Because ×2, ×3, ×5 strictly increase values, elements are popped in exact sorted order."
+      },
+      "dag-collision": {
+        title: "Multi-Path Collision",
+        body: "Different multiplication paths reaching the same number (e.g., 1→2→6 and 1→3→6). Without a visited set, 6 would be popped twice."
+      },
+      "ops-per-sec": {
+        title: "Ops/Sec TLE Heuristic",
+        body: "Python executes ~10⁷–10⁸ simple operations per second. Scanning up to 2.1 billion integers for n = 1690 will always hit Time Limit Exceeded."
+      },
+      "int-overflow": {
+        title: "32-bit Integer Overflow",
+        body: "Signed 32-bit int maxes out at 2,147,483,647. Near n = 1690, num * 5 reaches 10.6 billion, requiring 64-bit integers in C++/Java/Go (Python ints don't overflow)."
+      }
+    };
+
+    const popover = document.getElementById("popover");
+    const popTitle = document.getElementById("popTitle");
+    const popBody = document.getElementById("popBody");
+    const popClose = document.getElementById("popClose");
+    const popJump = document.getElementById("popJump");
+    let activeTermKey = null;
+    let activeTermEl = null;
+
+    function closePopover() {
+      popover.classList.remove("show");
+      popover.setAttribute("aria-hidden", "true");
+      if (activeTermEl) activeTermEl.classList.remove("open");
+      activeTermEl = null;
+      activeTermKey = null;
+    }
+
+    document.querySelectorAll(".term").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = el.dataset.term;
+        if (!GLOSSARY[key]) return;
+        if (activeTermEl === el) {
+          closePopover();
+          return;
+        }
+        if (activeTermEl) activeTermEl.classList.remove("open");
+        activeTermEl = el;
+        activeTermKey = key;
+        el.classList.add("open");
+
+        popTitle.textContent = GLOSSARY[key].title;
+        popBody.textContent = GLOSSARY[key].body;
+        popover.classList.add("show");
+        popover.setAttribute("aria-hidden", "false");
+
+        const rect = el.getBoundingClientRect();
+        const popRect = popover.getBoundingClientRect();
+        let top = rect.bottom + 8;
+        if (top + popRect.height > window.innerHeight - 12) {
+          top = Math.max(12, rect.top - popRect.height - 8);
+        }
+        let left = Math.min(rect.left, window.innerWidth - popRect.width - 12);
+        left = Math.max(12, left);
+        popover.style.top = `${top}px`;
+        popover.style.left = `${left}px`;
+      });
+    });
+
+    popClose.addEventListener("click", closePopover);
+    document.addEventListener("click", (e) => {
+      if (!popover.contains(e.target)) closePopover();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closePopover();
+    });
+
+    popJump.addEventListener("click", () => {
+      const targetId = `g-${activeTermKey}`;
+      closePopover();
+      switchTab("glossary");
+      const card = document.getElementById(targetId);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("highlight");
+        setTimeout(() => card.classList.remove("highlight"), 1800);
+      }
+    });
+
+    /* =========================================================================
+       4. INTERACTIVE DAG FILTER PILLS
+       ========================================================================= */
+    const dagPills = document.querySelectorAll("#dagPills .pill");
+    const dagEdges = document.querySelectorAll(".dag-edge");
+
+    dagPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const filter = pill.dataset.filter;
+        dagPills.forEach((p) => p.classList.toggle("active", p === pill));
+        dagEdges.forEach((edge) => {
+          const groups = (edge.dataset.group || "").split(" ");
+          const match = filter === "all" || groups.includes(filter);
+          edge.style.opacity = match ? "1" : "0.14";
+        });
+      });
+    });
+
+    /* =========================================================================
+       5. MIN-HEAP IMPLEMENTATION & STEP-BY-STEP SIMULATOR
+       ========================================================================= */
+    class MinHeap {
+      constructor(arr = []) {
+        this.data = arr.slice();
+      }
+      size() { return this.data.length; }
+      peek() { return this.data[0]; }
+      push(val) {
+        const a = this.data;
+        a.push(val);
+        let i = a.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (a[p] <= a[i]) break;
+          [a[p], a[i]] = [a[i], a[p]];
+          i = p;
+        }
+      }
+      pop() {
+        const a = this.data;
+        const min = a[0];
+        const last = a.pop();
+        if (a.length > 0) {
+          a[0] = last;
+          let i = 0;
+          const len = a.length;
+          while (true) {
+            let l = 2 * i + 1;
+            let r = 2 * i + 2;
+            let smallest = i;
+            if (l < len && a[l] < a[smallest]) smallest = l;
+            if (r < len && a[r] < a[smallest]) smallest = r;
+            if (smallest === i) break;
+            [a[i], a[smallest]] = [a[smallest], a[i]];
+            i = smallest;
+          }
+        }
+        return min;
+      }
+      // Return top k smallest elements in sorted order for clean UI preview
+      sortedPreview(k = 14) {
+        return this.data.slice().sort((a, b) => a - b).slice(0, k);
+      }
+    }
+
+    let steps = [];
+    let currentStep = 0;
+    let targetN = 10;
+    let playTimer = null;
+
+    function buildSimulation(n) {
+      targetN = n;
+      const heap = new MinHeap([1]);
+      const seen = new Set([1]);
+      const poppedSeq = [];
+      const out = [];
+
+      // Step 0: Initial state
+      out.push({
+        iter: 0,
+        popped: null,
+        remN: n,
+        cands: null,
+        heapPreview: [1],
+        heapSize: 1,
+        seenSize: 1,
+        nextMin: 1,
+        seqPreview: [],
+        seqLen: 0,
+        done: false
+      });
+
+      let rem = n;
+      for (let iter = 1; iter <= n; iter++) {
+        const num = heap.pop();
+        poppedSeq.push(num);
+
+        const cands = [2, 3, 5].map((f) => {
+          const val = num * f;
+          const isNew = !seen.has(val);
+          if (isNew) {
+            heap.push(val);
+            seen.add(val);
+          }
+          return { factor: f, val, isNew };
+        });
+
+        rem -= 1;
+
+        // Keep snapshots lightweight even at n = 1690
+        const seqSlice = poppedSeq.length <= 16
+          ? poppedSeq.slice()
+          : poppedSeq.slice(poppedSeq.length - 14);
+
+        out.push({
+          iter,
+          popped: num,
+          remN: rem,
+          cands,
+          heapPreview: heap.sortedPreview(14),
+          heapSize: heap.size(),
+          seenSize: seen.size,
+          nextMin: heap.peek(),
+          seqPreview: seqSlice,
+          seqLen: poppedSeq.length,
+          done: rem === 0
+        });
+      }
+
+      return out;
+    }
+
+    function fmt(x) {
+      return x === null || x === undefined ? "—" : x.toLocaleString("en-US");
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      document.getElementById("playBtn").textContent = "▶ Auto Play";
+    }
+
+    function renderTraceTable() {
+      const tbody = document.getElementById("traceBody");
+      const frag = document.createDocumentFragment();
+      // For huge n (like 1690), render all rows efficiently in one fragment
+      for (let i = 1; i < steps.length; i++) {
+        const s = steps[i];
+        const tr = document.createElement("tr");
+        tr.className = "trace-row";
+        tr.dataset.step = String(i);
+
+        const fmtCand = (c) =>
+          c.isNew
+            ? `<span style="color:var(--ok); font-weight:600;">+${fmt(c.val)}</span>`
+            : `<span style="color:var(--amber); text-decoration:line-through;" title="Already in seen">${fmt(c.val)}</span>`;
+
+        tr.innerHTML = `
+          <td>#${s.iter}</td>
+          <td style="font-weight:700; color:var(--text);">${fmt(s.popped)}</td>
+          <td>${fmtCand(s.cands[0])}</td>
+          <td>${fmtCand(s.cands[1])}</td>
+          <td>${fmtCand(s.cands[2])}</td>
+          <td>${fmt(s.heapSize)}</td>
+          <td style="color:var(--purple);">${fmt(s.nextMin)}</td>
+          <td>${s.remN}</td>
+        `;
+        tr.addEventListener("click", () => {
+          stopAutoPlay();
+          currentStep = i;
+          renderStep(false);
+        });
+        frag.appendChild(tr);
+      }
+      tbody.innerHTML = "";
+      tbody.appendChild(frag);
+    }
+
+    function renderStep(scrollTable = true) {
+      const s = steps[currentStep];
+      document.getElementById("stepIndicator").textContent = `Step ${s.iter} / ${targetN}`;
+      document.getElementById("mPopped").textContent = fmt(s.popped);
+      document.getElementById("mRem").textContent = fmt(s.remN);
+      document.getElementById("mHeapMin").textContent = fmt(s.nextMin);
+      document.getElementById("mHeapSize").textContent = fmt(s.heapSize);
+      document.getElementById("mSeenSize").textContent = fmt(s.seenSize);
+
+      document.getElementById("prevBtn").disabled = currentStep === 0;
+      document.getElementById("nextBtn").disabled = currentStep === steps.length - 1;
+      document.getElementById("endBtn").disabled = currentStep === steps.length - 1;
+
+      // Candidate cards
+      const candGrid = document.getElementById("candGrid");
+      if (!s.cands) {
+        candGrid.innerHTML = [2, 3, 5].map((f) => `
+          <div class="cand-card">
+            <div class="cand-top">
+              <span class="cand-expr">num × ${f}</span>
+              <span class="cand-badge idle">Waiting</span>
+            </div>
+            <div class="cand-val">—</div>
+          </div>
+        `).join("");
+      } else {
+        candGrid.innerHTML = s.cands.map((c) => `
+          <div class="cand-card ${c.isNew ? "pushed" : "skipped"}">
+            <div class="cand-top">
+              <span class="cand-expr">${fmt(s.popped)} × ${c.factor}</span>
+              <span class="cand-badge ${c.isNew ? "pushed" : "skipped"}">${c.isNew ? "Pushed" : "Duplicate"}</span>
+            </div>
+            <div class="cand-val">${fmt(c.val)}</div>
+          </div>
+        `).join("");
+      }
+
+      // Heap chips
+      const newVals = new Set(s.cands ? s.cands.filter((c) => c.isNew).map((c) => c.val) : []);
+      const heapChips = document.getElementById("heapChips");
+      let heapHtml = s.heapPreview.map((v, idx) => {
+        const cls = idx === 0 ? "chip root" : newVals.has(v) ? "chip new-push" : "chip";
+        const tag = idx === 0 ? `<span style="font-size:0.65rem; opacity:0.8;">min</span>` : "";
+        return `<span class="${cls}">${fmt(v)}${tag}</span>`;
+      }).join("");
+      if (s.heapSize > s.heapPreview.length) {
+        heapHtml += `<span class="chip more">+${fmt(s.heapSize - s.heapPreview.length)} more</span>`;
+      }
+      heapChips.innerHTML = heapHtml;
+      document.getElementById("heapCountNote").textContent = `${fmt(s.heapSize)} item${s.heapSize === 1 ? "" : "s"}`;
+
+      // Sequence chips
+      const seqChips = document.getElementById("seqChips");
+      if (s.seqLen === 0) {
+        seqChips.innerHTML = `<span class="chip more">None popped yet</span>`;
+      } else {
+        let seqHtml = "";
+        if (s.seqLen > s.seqPreview.length) {
+          seqHtml += `<span class="chip more">… ${fmt(s.seqLen - s.seqPreview.length)} earlier</span>`;
+        }
+        seqHtml += s.seqPreview.map((v, idx) => {
+          const isLast = idx === s.seqPreview.length - 1;
+          return `<span class="chip ${isLast ? "latest" : ""}">${fmt(v)}</span>`;
+        }).join("");
+        seqChips.innerHTML = seqHtml;
+      }
+      document.getElementById("seqCountNote").textContent = `${fmt(s.seqLen)} / ${fmt(targetN)}`;
+
+      // Decision explanation
+      const box = document.getElementById("decisionBox");
+      box.classList.toggle("done", s.done);
+      if (s.iter === 0) {
+        box.innerHTML = `Initialized <code>heap = [1]</code> and <code>seen = {1: True}</code>. Click <strong>Next</strong> to pop the 1st ugly number.`;
+      } else {
+        const pushed = s.cands.filter((c) => c.isNew).map((c) => `<code>${fmt(c.val)}</code>`);
+        const skipped = s.cands.filter((c) => !c.isNew).map((c) => `<code>${fmt(c.val)}</code>`);
+        let msg = `<strong>Iteration #${s.iter}:</strong> Popped smallest value <code>num = ${fmt(s.popped)}</code>. `;
+        if (pushed.length) msg += `Pushed new candidate${pushed.length > 1 ? "s" : ""} ${pushed.join(", ")} into heap. `;
+        if (skipped.length) msg += `Skipped duplicate${skipped.length > 1 ? "s" : ""} ${skipped.join(", ")} (already in <code>seen</code>). `;
+        if (s.done) {
+          msg += `<br/><strong style="color:var(--ok);">Done!</strong> <code>n</code> reached <code>0</code> — returning the ${fmt(targetN)}-th ugly number: <code>${fmt(s.popped)}</code>.`;
+        } else {
+          msg += `Decremented <code>n</code> to <code>${fmt(s.remN)}</code>; next heap min is <code>${fmt(s.nextMin)}</code>.`;
+        }
+        box.innerHTML = msg;
+      }
+
+      // Highlight trace row
+      const rows = document.querySelectorAll("#traceBody tr.trace-row");
+      rows.forEach((r) => {
+        const active = Number(r.dataset.step) === currentStep;
+        r.classList.toggle("active", active);
+        if (active && scrollTable) {
+          r.scrollIntoView({ block: "nearest" });
+        }
+      });
+    }
+
+    function runForN(n) {
+      stopAutoPlay();
+      const clamped = Math.max(1, Math.min(1690, Math.floor(Number(n) || 1)));
+      document.getElementById("inputN").value = clamped;
+      document.querySelectorAll("#presetRow button").forEach((b) => {
+        b.classList.toggle("preset-active", Number(b.dataset.n) === clamped);
+      });
+      steps = buildSimulation(clamped);
+      currentStep = 0;
+      renderTraceTable();
+      renderStep(false);
+    }
+
+    // Event wiring
+    document.querySelectorAll("#presetRow button").forEach((btn) => {
+      btn.addEventListener("click", () => runForN(Number(btn.dataset.n)));
+    });
+    document.getElementById("runBtn").addEventListener("click", () => {
+      runForN(document.getElementById("inputN").value);
+    });
+    document.getElementById("inputN").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runForN(e.target.value);
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      currentStep = 0;
+      renderStep(false);
+    });
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      if (currentStep > 0) {
+        currentStep--;
+        renderStep(true);
+      }
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        renderStep(true);
+      }
+    });
+    document.getElementById("endBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      currentStep = steps.length - 1;
+      renderStep(true);
+    });
+    document.getElementById("playBtn").addEventListener("click", () => {
+      if (playTimer) {
+        stopAutoPlay();
+        return;
+      }
+      if (currentStep >= steps.length - 1) currentStep = 0;
+      document.getElementById("playBtn").textContent = "⏸ Pause";
+      const intervalMs = targetN > 50 ? 120 : 650;
+      playTimer = setInterval(() => {
+        if (currentStep >= steps.length - 1) {
+          stopAutoPlay();
+          return;
+        }
+        currentStep++;
+        renderStep(true);
+      }, intervalMs);
+    });
+
+    // Boot with Example 1 (n = 10)
+    runForN(10);
+  </script>
+</body>
+</html>
