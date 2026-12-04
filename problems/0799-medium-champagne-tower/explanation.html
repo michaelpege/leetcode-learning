@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 799 — Champagne Tower | 2D DP Flow Simulation</title>
+  <script>
+    // Apply saved or system color mode before first paint to prevent flash
+    (function () {
+      const saved = localStorage.getItem("lc-theme-mode");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-mode", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <style>
+    /* =========================================================================
+       SWISS MINIMAL / LINEAR DESIGN SYSTEM (LIGHT + DARK)
+       ========================================================================= */
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 10px;
+      --radius-sm: 7px;
+    }
+
+    [data-mode="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f7f8fa;
+      --surface-3: #eef0f4;
+      --code-bg: #f7f8fa;
+      --border: #e4e7ec;
+      --border-strong: #cfd5df;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #667085;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --ok-border: rgba(5, 150, 105, 0.30);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --amber-fill: rgba(217, 119, 6, 0.28);
+      --amber-border: rgba(217, 119, 6, 0.38);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.08);
+      --bad-border: rgba(220, 38, 38, 0.28);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+      --kw: #7c3aed;
+      --fn: #2563eb;
+      --cm: #667085;
+      --num: #b45309;
+    }
+
+    [data-mode="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #222228;
+      --code-bg: #0d0d10;
+      --border: #27272e;
+      --border-strong: #3a3a44;
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.32);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --amber-fill: rgba(251, 191, 36, 0.32);
+      --amber-border: rgba(251, 191, 36, 0.40);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.12);
+      --bad-border: rgba(248, 113, 113, 0.32);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+      --shadow: none;
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --kw: #c084fc;
+      --fn: #60a5fa;
+      --cm: #71717a;
+      --num: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 64px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+    .badge-num { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .badge-med { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+    .badge-app { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .subtitle { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .header-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.85rem; align-items: center; }
+
+    /* Segmented Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 22px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .tab-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-pill { background: var(--accent-soft); color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 { margin: 14px 0 8px; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0 0 10px; color: var(--text-2); font-size: 0.94rem; }
+
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :not(pre) > code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: var(--text);
+    }
+
+    /* Interactive inline glossary term */
+    .term {
+      display: inline;
+      color: var(--accent);
+      border-bottom: 1.5px dashed var(--accent-border);
+      cursor: pointer;
+      font-weight: 500;
+      padding: 0 1px;
+      border-radius: 3px;
+      transition: background 0.12s ease;
+    }
+    .term:hover, .term.open { background: var(--accent-soft); }
+
+    /* Popover */
+    .popover {
+      position: fixed;
+      z-index: 999;
+      width: min(350px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-pop);
+      display: none;
+    }
+    .popover.show { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .popover-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .popover-close { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.95rem; padding: 2px 6px; }
+    .popover-close:hover { color: var(--text); }
+    .popover-body { font-size: 0.85rem; color: var(--text-2); margin-bottom: 10px; line-height: 1.5; }
+    .popover-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
+    .popover-link:hover { text-decoration: underline; }
+
+    /* Cards & Callouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .fyi-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    .fyi-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface-2);
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .callout.green { border-left-color: var(--ok); }
+    .callout.amber { border-left-color: var(--amber); }
+    .callout strong.title { display: block; margin-bottom: 3px; color: var(--text); font-size: 0.92rem; }
+
+    .formula-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      overflow-x: auto;
+      line-height: 1.75;
+      margin-bottom: 14px;
+    }
+
+    /* Static Flow Breakdown */
+    .flow-layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: center; }
+    @media (max-width: 780px) { .flow-layout { grid-template-columns: 1fr; } }
+    .flow-svg {
+      width: 100%;
+      display: block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    /* Simulator Controls */
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+    button.ctrl {
+      font-family: var(--sans);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button.ctrl:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+    button.ctrl:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ctrl.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    button.ctrl.primary:hover:not(:disabled) { opacity: 0.92; }
+    button.ctrl.preset-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .inputs-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(110px, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 680px) { .inputs-row { grid-template-columns: repeat(2, 1fr); } }
+
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .step-indicator { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+
+    /* Live State Panel */
+    .state-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .metric .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--mono); }
+    .metric .val { font-family: var(--mono); font-size: 1.02rem; font-weight: 700; margin-top: 2px; word-break: break-all; }
+    .c-accent { color: var(--accent); }
+    .c-amber { color: var(--amber); }
+    .c-ok { color: var(--ok); }
+
+    /* Pyramid Graph Canvas */
+    .graph-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px 12px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .graph-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .strip-label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .graph-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .pyramid-svg { display: block; margin: 0 auto; }
+    .trunc-note {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    .decision-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 0.89rem;
+      color: var(--text-2);
+    }
+    .decision-box.done { border-left-color: var(--ok); background: var(--ok-soft); }
+
+    /* Trace Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 290px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr.trace-row { cursor: pointer; transition: background 0.1s ease; }
+    tr.trace-row:hover { background: var(--surface-2); }
+    tr.trace-row.active { background: var(--accent-soft); }
+    tr.trace-row.active td:first-child { color: var(--accent); font-weight: 700; }
+
+    /* Code Block */
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .kw { color: var(--kw); font-weight: 600; }
+    .fn { color: var(--fn); }
+    .cm { color: var(--cm); font-style: italic; }
+    .num { color: var(--num); }
+
+    /* Complexity & Pitfalls */
+    .complexity-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--accent); margin: 4px 0 6px; }
+    .pitfall-list { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 0.9rem; }
+    .pitfall-list li { margin-bottom: 8px; }
+    .pitfall-list li strong { color: var(--text); }
+
+    /* Tab 2 & Tab 3 Cards */
+    .stdlib-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .stdlib-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .stdlib-sig { font-family: var(--mono); font-size: 0.94rem; font-weight: 700; color: var(--accent); }
+
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .glossary-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 15px 16px;
+      scroll-margin-top: 20px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .glossary-item.highlight { border-color: var(--accent); background: var(--accent-soft); }
+    .glossary-item h3 { margin: 0 0 6px; font-size: 0.96rem; color: var(--text); }
+    .glossary-item p { margin: 0; font-size: 0.87rem; color: var(--text-2); }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="header-top">
+        <div class="badge-row">
+          <span class="badge badge-num">#799</span>
+          <span class="badge badge-med">Medium</span>
+          <span class="badge badge-app">2D DP · Flow Simulation</span>
+          <span class="badge">0 ≤ poured ≤ 10⁹ · row &lt; 100</span>
+        </div>
+        <button class="mode-toggle" id="modeToggle" type="button" aria-label="Toggle color theme">
+          <span id="modeIcon">◐</span>
+          <span id="modeLabel">Dark Mode</span>
+        </button>
+      </div>
+      <h1>Champagne Tower</h1>
+      <p class="subtitle">
+        Pour <code>poured</code> cups into the top of a 100-row glass pyramid; any excess above <code>1</code> cup splits equally into the two glasses directly below.
+      </p>
+      <div class="header-links">
+        <a href="https://leetcode.com/problems/champagne-tower/description/" target="_blank" rel="noopener">LeetCode Problem ↗</a>
+        <a href="solution.py">View solution.py</a>
+      </div>
+    </header>
+
+    <!-- TABS NAV -->
+    <nav class="tabs-nav" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="walkthrough">
+        Walkthrough &amp; Simulator <span class="tab-pill">Core</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="stdlib">
+        Language &amp; Stdlib Deep Dive <span class="tab-pill">Python</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">
+        Concepts &amp; Glossary <span class="tab-pill">7 terms</span>
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         TAB 1: WALKTHROUGH & SIMULATOR
+         ===================================================================== -->
+    <div class="tab-panel active" id="tab-walkthrough" role="tabpanel">
+      <!-- Section 1: Intuition -->
+      <section>
+        <h2><span class="step-num">1</span> Intuition — Why Pouring Cup-by-Cup Fails &amp; The Core "Aha!"</h2>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0; color: var(--bad);">Naive: Simulate Cup-by-Cup (TLE)</h3>
+            <p>
+              If you simulate pouring <code>1</code> cup (or tiny drops) at a time and routing it down the tower, <code>poured</code> can be up to <code>10⁹</code>!
+            </p>
+            <p style="margin-bottom:0;">
+              Looping <code>10⁹</code> times (even without counting the inner glass hops) immediately blows past the time limit.
+            </p>
+            <div class="fyi-box">
+              <span class="fyi-tag">FYI</span>
+              <span>
+                <span class="term" data-term="ops-per-sec">Ops/sec heuristic</span>: Python runs ~<code>10⁷–10⁸</code> simple ops/sec. Anything <code>O(poured)</code> at <code>10⁹</code> hits <strong>TLE</strong> — we want complexity to depend only on <code>query_row &lt; 100</code>!
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top:0; color: var(--ok);">The "Aha!": Dump All at Once &amp; Push Row-by-Row</h3>
+            <p>
+              Don't simulate time! Instead, dump <strong>all <code>poured</code> cups</strong> into <code>tower[0][0]</code> at once, then sweep top-to-bottom (<span class="term" data-term="push-dp">Push DP</span>):
+            </p>
+            <ul style="margin:0; padding-left:18px; font-size:0.9rem; color:var(--text-2);">
+              <li>Every glass <code>(r, c)</code> keeps at most <code>1</code> cup.</li>
+              <li>If <code>tower[r][c] &gt; 1</code>, split <code>excess = (tower[r][c] - 1.0) / 2.0</code> equally into <code>(r + 1, c)</code> and <code>(r + 1, c + 1)</code>.</li>
+              <li>At most <code>100 × 101 / 2 = 5,050</code> glasses are ever touched — <strong>instant</strong> even for <code>poured = 10⁹</code>!</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Visual Concept Breakdown -->
+      <section>
+        <h2><span class="step-num">2</span> Visual Breakdown — Pascal's Triangle Flow</h2>
+
+        <div class="formula-box">
+          <strong>if</strong> tower[r][c] &gt; 1:<br/>
+          &nbsp;&nbsp;excess = (tower[r][c] - 1.0) / 2.0<br/>
+          &nbsp;&nbsp;tower[r][c] = 1 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--muted);"># Cap this glass at full capacity</span><br/>
+          &nbsp;&nbsp;tower[r + 1][c] += excess &nbsp;&nbsp;&nbsp;<span style="color:var(--muted);"># Bottom-left child</span><br/>
+          &nbsp;&nbsp;tower[r + 1][c + 1] += excess <span style="color:var(--muted);"># Bottom-right child</span>
+        </div>
+
+        <div class="flow-layout">
+          <svg class="flow-svg" viewBox="0 0 460 282" role="img" aria-label="Overflow split diagram for poured = 8 across 4 rows">
+            <defs>
+              <marker id="arr-amb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+              </marker>
+            </defs>
+
+            <!-- Edges row 0 -> 1 -->
+            <line x1="218" y1="50" x2="180" y2="81" stroke="var(--amber)" stroke-width="2.1" marker-end="url(#arr-amb)" />
+            <text x="179" y="64" fill="var(--amber)" font-family="var(--mono)" font-size="9.5" font-weight="700">+3.5</text>
+            <line x1="242" y1="50" x2="280" y2="81" stroke="var(--amber)" stroke-width="2.1" marker-end="url(#arr-amb)" />
+            <text x="260" y="64" fill="var(--amber)" font-family="var(--mono)" font-size="9.5" font-weight="700">+3.5</text>
+
+            <!-- Edges row 1 -> 2 -->
+            <line x1="163" y1="120" x2="125" y2="151" stroke="var(--amber)" stroke-width="1.9" marker-end="url(#arr-amb)" />
+            <text x="115" y="135" fill="var(--amber)" font-family="var(--mono)" font-size="9" font-weight="700">+1.25</text>
+            <line x1="187" y1="120" x2="224" y2="151" stroke="var(--amber)" stroke-width="1.9" marker-end="url(#arr-amb)" />
+            <text x="186" y="146" fill="var(--amber)" font-family="var(--mono)" font-size="8.5" font-weight="700">+1.25</text>
+
+            <line x1="273" y1="120" x2="236" y2="151" stroke="var(--amber)" stroke-width="1.9" marker-end="url(#arr-amb)" />
+            <text x="247" y="146" fill="var(--amber)" font-family="var(--mono)" font-size="8.5" font-weight="700">+1.25</text>
+            <line x1="297" y1="120" x2="335" y2="151" stroke="var(--amber)" stroke-width="1.9" marker-end="url(#arr-amb)" />
+            <text x="319" y="135" fill="var(--amber)" font-family="var(--mono)" font-size="9" font-weight="700">+1.25</text>
+
+            <!-- Edges row 2 -> 3 -->
+            <line x1="108" y1="190" x2="70" y2="225" stroke="var(--amber)" stroke-width="1.7" marker-end="url(#arr-amb)" />
+            <text x="53" y="207" fill="var(--amber)" font-family="var(--mono)" font-size="8.5" font-weight="700">+0.125</text>
+            <line x1="132" y1="190" x2="169" y2="225" stroke="var(--amber)" stroke-width="1.7" marker-end="url(#arr-amb)" />
+            <text x="122" y="218" fill="var(--amber)" font-family="var(--mono)" font-size="8" font-weight="700">+0.125</text>
+
+            <line x1="218" y1="190" x2="181" y2="225" stroke="var(--amber)" stroke-width="2" marker-end="url(#arr-amb)" />
+            <text x="180" y="206" fill="var(--amber)" font-family="var(--mono)" font-size="8.5" font-weight="700">+0.75</text>
+            <line x1="242" y1="190" x2="279" y2="225" stroke="var(--amber)" stroke-width="2" marker-end="url(#arr-amb)" />
+            <text x="255" y="206" fill="var(--amber)" font-family="var(--mono)" font-size="8.5" font-weight="700">+0.75</text>
+
+            <line x1="328" y1="190" x2="291" y2="225" stroke="var(--amber)" stroke-width="1.7" marker-end="url(#arr-amb)" />
+            <text x="307" y="218" fill="var(--amber)" font-family="var(--mono)" font-size="8" font-weight="700">+0.125</text>
+            <line x1="352" y1="190" x2="390" y2="225" stroke="var(--amber)" stroke-width="1.7" marker-end="url(#arr-amb)" />
+            <text x="373" y="207" fill="var(--amber)" font-family="var(--mono)" font-size="8.5" font-weight="700">+0.125</text>
+
+            <!-- Row 0: (0,0) poured=8 -> 1.0 -->
+            <rect x="197" y="14" width="66" height="36" rx="7" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="2" />
+            <text x="230" y="29" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(0,0)</text>
+            <text x="230" y="43" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">8 → 1.0</text>
+
+            <!-- Row 1: (1,0), (1,1) -->
+            <rect x="142" y="84" width="66" height="36" rx="7" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="2" />
+            <text x="175" y="99" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(1,0)</text>
+            <text x="175" y="113" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">3.5 → 1</text>
+
+            <rect x="252" y="84" width="66" height="36" rx="7" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="2" />
+            <text x="285" y="99" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(1,1)</text>
+            <text x="285" y="113" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">3.5 → 1</text>
+
+            <!-- Row 2: (2,0), (2,1), (2,2) -->
+            <rect x="87" y="154" width="66" height="36" rx="7" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="2" />
+            <text x="120" y="169" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(2,0)</text>
+            <text x="120" y="183" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9">1.25 → 1</text>
+
+            <rect x="197" y="154" width="66" height="36" rx="7" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="2" />
+            <text x="230" y="169" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(2,1)</text>
+            <text x="230" y="183" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">2.5 → 1</text>
+
+            <rect x="307" y="154" width="66" height="36" rx="7" fill="var(--amber-fill)" stroke="var(--amber)" stroke-width="2" />
+            <text x="340" y="169" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(2,2)</text>
+            <text x="340" y="183" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9">1.25 → 1</text>
+
+            <!-- Row 3: (3,0), (3,1), (3,2), (3,3) -->
+            <rect x="32" y="228" width="66" height="36" rx="7" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <rect x="33" y="258" width="64" height="5" rx="2" fill="var(--amber-fill)" />
+            <text x="65" y="243" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(3,0)</text>
+            <text x="65" y="257" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">0.125</text>
+
+            <rect x="142" y="228" width="66" height="36" rx="7" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.2" />
+            <rect x="143" y="233" width="64" height="30" rx="3" fill="var(--amber-fill)" />
+            <text x="175" y="243" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(3,1)</text>
+            <text x="175" y="257" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="9.5" font-weight="700">0.875</text>
+
+            <rect x="252" y="228" width="66" height="36" rx="7" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <rect x="253" y="233" width="64" height="30" rx="3" fill="var(--amber-fill)" />
+            <text x="285" y="243" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(3,2)</text>
+            <text x="285" y="257" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">0.875</text>
+
+            <rect x="362" y="228" width="66" height="36" rx="7" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <rect x="363" y="258" width="64" height="5" rx="2" fill="var(--amber-fill)" />
+            <text x="395" y="243" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="10" font-weight="700">(3,3)</text>
+            <text x="395" y="257" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="9.5">0.125</text>
+          </svg>
+
+          <div>
+            <div class="callout green" style="margin-top:0;">
+              <strong class="title">Why "Dump All at Once" Is Mathematically Exact (<span class="term" data-term="flow-conservation">Flow Conservation</span>)</strong>
+              Every glass in row <code>r</code> only receives liquid from row <code>r - 1</code>. Its total outgoing excess is strictly <code>max(0, total_inflow - 1)</code> — independent of the order or speed in which the liquid arrived!
+            </div>
+            <div class="callout amber" style="margin-bottom:0;">
+              <strong class="title">Why Center Glasses Fill Faster</strong>
+              Just like <span class="term" data-term="pascals-triangle">Pascal's Triangle</span>, interior glasses like <code>(3, 1)</code> and <code>(3, 2)</code> receive overflow from <strong>two</strong> parents (hitting <code>0.875</code>), whereas edge glasses <code>(3, 0)</code> and <code>(3, 3)</code> only receive from one (<code>0.125</code>)!
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Interactive Simulator -->
+      <section>
+        <h2><span class="step-num">3</span> Interactive Champagne Pyramid Simulator</h2>
+        <p>
+          Step row by row through the pyramid! Watch excess champagne spill from row <code>r</code> into row <code>r + 1</code>, filling each glass up to <code>1.0</code>.
+        </p>
+
+        <div class="presets" id="presetRow">
+          <button class="ctrl preset-active" data-p="8" data-r="3" data-g="1" type="button">4-Row Cascade (p=8, r=3, g=1)</button>
+          <button class="ctrl" data-p="1" data-r="1" data-g="1" type="button">Example 1 (p=1, r=1, g=1)</button>
+          <button class="ctrl" data-p="2" data-r="1" data-g="1" type="button">Example 2 (p=2, r=1, g=1)</button>
+          <button class="ctrl" data-p="25" data-r="6" data-g="1" type="button">Deep Cascade (p=25, r=6, g=1)</button>
+          <button class="ctrl" data-p="100000009" data-r="33" data-g="17" type="button">Example 3 Stress (p=10⁸, r=33)</button>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field">
+            <label for="inputP">poured (0..10⁹)</label>
+            <input id="inputP" type="number" min="0" max="1000000000" value="8" />
+          </div>
+          <div class="field">
+            <label for="inputR">query_row (0..99)</label>
+            <input id="inputR" type="number" min="0" max="99" value="3" />
+          </div>
+          <div class="field">
+            <label for="inputG">query_glass (0..row)</label>
+            <input id="inputG" type="number" min="0" max="99" value="1" />
+          </div>
+          <button class="ctrl primary" id="runBtn" type="button">Run Simulation</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="btn-group">
+            <button class="ctrl" id="resetBtn" type="button">⟲ Reset</button>
+            <button class="ctrl" id="prevBtn" type="button">← Prev</button>
+            <button class="ctrl primary" id="nextBtn" type="button">Next →</button>
+            <button class="ctrl" id="playBtn" type="button">▶ Auto Play</button>
+            <button class="ctrl" id="endBtn" type="button">⏭ Final Step</button>
+          </div>
+          <span class="step-indicator" id="stepIndicator">Step 0 / 3</span>
+        </div>
+
+        <!-- Live State -->
+        <div class="state-panel">
+          <div class="metrics-row">
+            <div class="metric">
+              <div class="label">Processing Row</div>
+              <div class="val c-accent" id="mRow">Init</div>
+            </div>
+            <div class="metric">
+              <div class="label">Overflowing Glasses</div>
+              <div class="val c-amber" id="mOver">0</div>
+            </div>
+            <div class="metric">
+              <div class="label">Total Excess Spilled</div>
+              <div class="val" id="mSpill">0.000</div>
+            </div>
+            <div class="metric">
+              <div class="label">Target (r, g) Fill</div>
+              <div class="val c-ok" id="mTarget">0.00000</div>
+            </div>
+          </div>
+
+          <div class="graph-wrap">
+            <div class="graph-head">
+              <span class="strip-label">Live Champagne Pyramid Graph</span>
+              <div class="graph-legend">
+                <span class="leg-item"><span class="leg-dot" style="background:var(--amber);"></span>Champagne / Overflow</span>
+                <span class="leg-item"><span class="leg-dot" style="background:var(--accent);"></span>Target Glass (query_row, query_glass)</span>
+                <span class="leg-item"><span class="leg-dot" style="background:var(--ok);"></span>Capped at 1.0</span>
+              </div>
+            </div>
+            <svg class="pyramid-svg" id="pyramidSvg" role="img" aria-label="Interactive champagne tower pyramid"></svg>
+            <div class="trunc-note" id="truncNote" style="display:none;"></div>
+          </div>
+
+          <div class="decision-box" id="decisionBox">
+            Poured <code>4</code> cups into top glass <code>(0, 0)</code>. Click <strong>Next</strong> to propagate Row 0's overflow.
+          </div>
+        </div>
+
+        <!-- Trace Table -->
+        <h3 style="margin-top:0;">Row-by-Row Propagation Trace <span style="font-weight:400; color:var(--muted); font-size:0.82rem;">(click any row to jump to that step)</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Row r</th>
+                <th>Glasses Overflowed</th>
+                <th>Total Excess → r+1</th>
+                <th>Row r Values (after cap)</th>
+              </tr>
+            </thead>
+            <tbody id="traceBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 4: Code, Pitfalls & Complexity -->
+      <section>
+        <h2><span class="step-num">4</span> Annotated Code, Pitfalls &amp; Complexity</h2>
+        <pre><code><span class="kw">class</span> <span class="fn">Solution</span>:
+    <span class="kw">def</span> <span class="fn">champagneTower</span>(self, poured: int, query_row: int, query_glass: int) -&gt; float:
+        tower = [[<span class="num">0</span>] * <span class="num">102</span> <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="num">102</span>)]  <span class="cm"># Safe bounds for r + 1 up to 100</span>
+        tower[<span class="num">0</span>][<span class="num">0</span>] = poured
+
+        <span class="kw">for</span> r <span class="kw">in</span> <span class="fn">range</span>(query_row + <span class="num">1</span>):
+            <span class="kw">for</span> c <span class="kw">in</span> <span class="fn">range</span>(r + <span class="num">1</span>):
+                <span class="kw">if</span> tower[r][c] &gt; <span class="num">1</span>:
+                    excess = (tower[r][c] - <span class="num">1.0</span>) / <span class="num">2.0</span>
+                    tower[r][c] = <span class="num">1</span>              <span class="cm"># Cap glass at 1.0 cup</span>
+                    tower[r + <span class="num">1</span>][c] += excess    <span class="cm"># Spill half to bottom-left</span>
+                    tower[r + <span class="num">1</span>][c + <span class="num">1</span>] += excess <span class="cm"># Spill half to bottom-right</span>
+
+        <span class="kw">return</span> tower[query_row][query_glass]</code></pre>
+
+        <h3>Watch Out / Pitfalls</h3>
+        <ul class="pitfall-list">
+          <li>
+            <strong>Forgetting to cap the returned glass at <code>1.0</code>:</strong> If you loop only up to <code>range(query_row)</code> instead of <code>range(query_row + 1)</code>, <code>tower[query_row][query_glass]</code> can still be <code>&gt; 1.0</code> (e.g., <code>100000009</code>), so you'd need <code>min(1.0, ...)</code>. Looping through <code>query_row</code> inclusive caps it automatically!
+          </li>
+          <li>
+            <strong>Table size off-by-one:</strong> Since <code>query_row</code> can be <code>99</code> and the loop writes to <code>r + 1</code> (row <code>100</code>) and <code>c + 1</code> (col <code>100</code>), allocating at least <code>101 × 101</code> (or <code>102 × 102</code>) prevents an <code>IndexError</code>.
+          </li>
+          <li>
+            <strong>Python 2D <span class="term" data-term="list-aliasing">list aliasing trap</span>:</strong> Never write <code>[[0] * 102] * 102</code>! That makes all 102 rows reference the <em>same</em> list object. Always use a list comprehension: <code>[[0] * 102 for _ in range(102)]</code>.
+          </li>
+          <li>
+            <strong>Integer division in other languages:</strong> In C++/Java, ensure the table stores <code>double</code> (not <code>int</code>) and divide by <code>2.0</code> so fractional cups like <code>0.5</code> or <code>0.1875</code> aren't truncated.
+          </li>
+        </ul>
+
+        <h3>Complexity Analysis</h3>
+        <div class="grid-2">
+          <div class="card">
+            <div class="label mono" style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Time Complexity</div>
+            <div class="complexity-val">O(R²) ≤ O(100²) = O(1)</div>
+            <p style="margin-bottom:0; font-size:0.88rem;">
+              Where <code>R = query_row + 1 ≤ 100</code>. We visit <code>1 + 2 + … + R = R(R + 1)/2 ≤ 5,050</code> glasses, doing <code>O(1)</code> arithmetic per glass — completely independent of <code>poured</code>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label mono" style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Space Complexity</div>
+            <div class="complexity-val">O(102²) = O(1)</div>
+            <p style="margin-bottom:0; font-size:0.88rem;">
+              The fixed <code>102 × 102</code> matrix holds <code>10,404</code> numbers. Because row <code>r + 1</code> only depends on row <code>r</code>, this can also be compressed to an <code>O(R)</code> <span class="term" data-term="rolling-array">rolling 1D row</span>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 2: LANGUAGE & STDLIB DEEP DIVE
+         ===================================================================== -->
+    <div class="tab-panel" id="tab-stdlib" role="tabpanel">
+      <section>
+        <h2><span class="step-num">Py</span> Python 2D Lists, Floating-Point &amp; 1D Rolling Optimization</h2>
+        <p>Key Python mechanics behind <code>solution.py</code> and how to shrink space to <code>O(query_row)</code>.</p>
+
+        <div class="stdlib-card">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">[[0] * 102 for _ in range(102)] vs. [[0] * 102] * 102</span>
+            <span class="badge">Classic Python Gotcha</span>
+          </div>
+          <p style="margin-bottom:0;">
+            In Python, multiplying a list of primitives (<code>[0] * 102</code>) is safe because integers are immutable. Multiplying a list of lists (<code>[[0] * 102] * 102</code>) copies the <em>same reference</em> 102 times, so writing <code>tower[0][0] = poured</code> mutates every row at once! The comprehension creates 102 independent row lists.
+          </p>
+        </div>
+
+        <div class="stdlib-card">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">IEEE-754 float Precision</span>
+            <span class="badge">Exact Dyadic Fractions</span>
+          </div>
+          <p style="margin-bottom:0;">
+            Every split divides by <code>2.0</code> (a power of 2). In binary <span class="term" data-term="floating-point">IEEE-754 double-precision</span> (53 bits of significand), dividing by <code>2.0</code> simply decrements the binary exponent — zero rounding error for moderate rows, and far beyond LeetCode's <code>10⁻⁵</code> tolerance even at row 99.
+          </p>
+        </div>
+
+        <div class="stdlib-card" style="margin-bottom:0;">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">Space-Optimized 1D Rolling Row</span>
+            <span class="badge">O(query_row) space</span>
+          </div>
+          <p>
+            Since row <code>r</code> only pushes into row <code>r + 1</code>, you only need to keep the current row and build the next row:
+          </p>
+          <pre style="margin-top:8px;"><code>row = [<span class="fn">float</span>(poured)]
+<span class="kw">for</span> r <span class="kw">in</span> <span class="fn">range</span>(query_row):
+    nxt = [<span class="num">0.0</span>] * (r + <span class="num">2</span>)
+    <span class="kw">for</span> c, val <span class="kw">in</span> <span class="fn">enumerate</span>(row):
+        <span class="kw">if</span> val &gt; <span class="num">1.0</span>:
+            excess = (val - <span class="num">1.0</span>) / <span class="num">2.0</span>
+            nxt[c] += excess
+            nxt[c + <span class="num">1</span>] += excess
+    row = nxt
+<span class="kw">return</span> <span class="fn">min</span>(<span class="num">1.0</span>, row[query_glass])</code></pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 3: CONCEPTS & GLOSSARY
+         ===================================================================== -->
+    <div class="tab-panel" id="tab-glossary" role="tabpanel">
+      <section>
+        <h2><span class="step-num">Az</span> Concepts &amp; Glossary</h2>
+        <p>Quick reference for every algorithmic and Python concept referenced in Tab 1.</p>
+
+        <div class="glossary-grid">
+          <div class="glossary-item" id="g-flow-conservation">
+            <h3>Flow Conservation (Order Independence)</h3>
+            <p>A glass's total overflow depends only on its total incoming liquid (<code>max(0, in - 1)</code>), never on whether liquid arrived all at once or drop-by-drop.</p>
+          </div>
+          <div class="glossary-item" id="g-pascals-triangle">
+            <h3>Pascal's Triangle Topology</h3>
+            <p>Each node <code>(r, c)</code> connects to two children <code>(r+1, c)</code> and <code>(r+1, c+1)</code>. Interior glasses receive contributions from two parents, so they fill faster than edge glasses.</p>
+          </div>
+          <div class="glossary-item" id="g-push-dp">
+            <h3>Push DP (Forward Propagation)</h3>
+            <p>Instead of pulling values from parents (<code>dp[r][c] = f(dp[r-1][...])</code>), each state <code>(r, c)</code> <em>pushes</em> its excess forward into its two children in row <code>r + 1</code>.</p>
+          </div>
+          <div class="glossary-item" id="g-list-aliasing">
+            <h3>List Aliasing Trap</h3>
+            <p>Creating a 2D list with <code>[[0] * n] * m</code> duplicates references to the same inner list. Mutating one row unexpectedly mutates all rows.</p>
+          </div>
+          <div class="glossary-item" id="g-floating-point">
+            <h3>IEEE-754 Floating Point</h3>
+            <p>Python's <code>float</code> is a 64-bit binary floating-point number. Divisions by <code>2.0</code> are exact exponent shifts in binary, giving high precision for the champagne splits.</p>
+          </div>
+          <div class="glossary-item" id="g-rolling-array">
+            <h3>Rolling Array Optimization</h3>
+            <p>When DP row <code>r + 1</code> only depends on row <code>r</code>, storing just two 1D lists (<code>row</code> and <code>nxt</code>) reduces memory from <code>O(R²)</code> to <code>O(R)</code>.</p>
+          </div>
+          <div class="glossary-item" id="g-ops-per-sec">
+            <h3>Operations per Second (TLE Heuristic)</h3>
+            <p>Python handles ~<code>10⁷–10⁸</code> simple ops/sec. Eliminating the dependency on <code>poured ≤ 10⁹</code> and bounding work by <code>query_row &lt; 100</code> guarantees instant runtime.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Self-contained interactive walkthrough for LeetCode #799 (Champagne Tower) · Works offline via <code>file://</code>
+    </footer>
+  </div>
+
+  <!-- FLOATING GLOSSARY POPOVER -->
+  <div class="popover" id="popover" role="dialog" aria-hidden="true">
+    <div class="popover-header">
+      <span class="popover-title" id="popTitle">Term</span>
+      <button class="popover-close" id="popClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="popover-body" id="popBody"></div>
+    <button class="popover-link" id="popJump" type="button">View in Concepts &amp; Glossary →</button>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. THEME TOGGLE (LIGHT / DARK)
+       ========================================================================= */
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("modeToggle");
+      const label = document.getElementById("modeLabel");
+      const icon = document.getElementById("modeIcon");
+
+      function syncButton() {
+        const isDark = root.getAttribute("data-mode") === "dark";
+        label.textContent = isDark ? "Light Mode" : "Dark Mode";
+        icon.textContent = isDark ? "☀" : "◐";
+      }
+      syncButton();
+
+      btn.addEventListener("click", () => {
+        const next = root.getAttribute("data-mode") === "dark" ? "light" : "dark";
+        root.setAttribute("data-mode", next);
+        localStorage.setItem("lc-theme-mode", next);
+        syncButton();
+      });
+    })();
+
+    /* =========================================================================
+       2. TABS NAVIGATION
+       ========================================================================= */
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    function switchTab(tabId) {
+      tabBtns.forEach((b) => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach((p) => {
+        p.classList.toggle("active", p.id === `tab-${tabId}`);
+      });
+    }
+    tabBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    /* =========================================================================
+       3. INLINE GLOSSARY POPOVERS
+       ========================================================================= */
+    const GLOSSARY = {
+      "flow-conservation": {
+        title: "Flow Conservation",
+        body: "Total overflow out of any glass is max(0, total_in - 1), regardless of whether liquid was poured all at once or drop by drop."
+      },
+      "pascals-triangle": {
+        title: "Pascal's Triangle Topology",
+        body: "Glass (r, c) pours into (r+1, c) and (r+1, c+1). Interior glasses receive from two parents, so they fill faster than edge glasses."
+      },
+      "push-dp": {
+        title: "Push DP (Forward Propagation)",
+        body: "Each glass pushes its own excess forward into its two children in row r + 1 as we sweep top-to-bottom."
+      },
+      "list-aliasing": {
+        title: "Python List Aliasing Trap",
+        body: "[[0] * 102] * 102 creates 102 references to the same inner list! Always use [[0] * 102 for _ in range(102)]."
+      },
+      "floating-point": {
+        title: "IEEE-754 Double Precision",
+        body: "Python floats have 53 bits of binary precision; dividing by 2.0 is an exact exponent shift in binary."
+      },
+      "rolling-array": {
+        title: "Rolling Array Optimization",
+        body: "Since row r + 1 only depends on row r, keeping only the current and next 1D rows shrinks space from O(R²) to O(R)."
+      },
+      "ops-per-sec": {
+        title: "Ops/Sec TLE Heuristic",
+        body: "Python runs ~10⁷–10⁸ ops/sec. Simulating poured = 10⁹ cup-by-cup times out; simulating rows ≤ 100 takes ≤ 5,050 ops."
+      }
+    };
+
+    const popover = document.getElementById("popover");
+    const popTitle = document.getElementById("popTitle");
+    const popBody = document.getElementById("popBody");
+    const popClose = document.getElementById("popClose");
+    const popJump = document.getElementById("popJump");
+    let activeTermKey = null;
+    let activeTermEl = null;
+
+    function closePopover() {
+      popover.classList.remove("show");
+      popover.setAttribute("aria-hidden", "true");
+      if (activeTermEl) activeTermEl.classList.remove("open");
+      activeTermEl = null;
+      activeTermKey = null;
+    }
+
+    document.querySelectorAll(".term").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = el.dataset.term;
+        if (!GLOSSARY[key]) return;
+        if (activeTermEl === el) { closePopover(); return; }
+        if (activeTermEl) activeTermEl.classList.remove("open");
+        activeTermEl = el;
+        activeTermKey = key;
+        el.classList.add("open");
+
+        popTitle.textContent = GLOSSARY[key].title;
+        popBody.textContent = GLOSSARY[key].body;
+        popover.classList.add("show");
+        popover.setAttribute("aria-hidden", "false");
+
+        const rect = el.getBoundingClientRect();
+        const popRect = popover.getBoundingClientRect();
+        let top = rect.bottom + 8;
+        if (top + popRect.height > window.innerHeight - 12) {
+          top = Math.max(12, rect.top - popRect.height - 8);
+        }
+        let left = Math.min(rect.left, window.innerWidth - popRect.width - 12);
+        left = Math.max(12, left);
+        popover.style.top = `${top}px`;
+        popover.style.left = `${left}px`;
+      });
+    });
+
+    popClose.addEventListener("click", closePopover);
+    document.addEventListener("click", (e) => { if (!popover.contains(e.target)) closePopover(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePopover(); });
+
+    popJump.addEventListener("click", () => {
+      const targetId = `g-${activeTermKey}`;
+      closePopover();
+      switchTab("glossary");
+      const card = document.getElementById(targetId);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("highlight");
+        setTimeout(() => card.classList.remove("highlight"), 1800);
+      }
+    });
+
+    /* =========================================================================
+       4. CHAMPAGNE PYRAMID SIMULATOR
+       ========================================================================= */
+    const MAX_VIS_ROWS = 7; // Show up to 7 rows cleanly in SVG (0..6)
+    let simCfg = { poured: 4, qr: 2, qg: 1 };
+    let steps = [];
+    let currentStep = 0;
+    let playTimer = null;
+
+    function fmtNum(v) {
+      if (v === 0) return "0";
+      if (v >= 10000) return v.toExponential(2);
+      if (Number.isInteger(v)) return String(v);
+      return Number(v.toFixed(4)).toString();
+    }
+
+    function buildSimulation(poured, qr, qg) {
+      const rowsNeeded = qr + 2; // 0..qr+1
+      const tower = Array.from({ length: rowsNeeded }, (_, r) => new Array(r + 1).fill(0));
+      tower[0][0] = poured;
+
+      const visRows = Math.min(qr + 1, MAX_VIS_ROWS);
+      const cloneVis = () => tower.slice(0, visRows).map((row) => row.slice());
+
+      const out = [];
+      out.push({
+        step: 0,
+        processedRow: null,
+        overflows: [],
+        overCount: 0,
+        totalSpill: 0,
+        rowAfter: [],
+        targetVal: tower[qr][qg],
+        visGrid: cloneVis(),
+        done: false
+      });
+
+      for (let r = 0; r <= qr; r++) {
+        const overflows = [];
+        let totalSpill = 0;
+        for (let c = 0; c <= r; c++) {
+          if (tower[r][c] > 1) {
+            const excess = (tower[r][c] - 1.0) / 2.0;
+            overflows.push({ c, before: tower[r][c], excess });
+            totalSpill += excess * 2;
+            tower[r][c] = 1.0;
+            tower[r + 1][c] += excess;
+            tower[r + 1][c + 1] += excess;
+          }
+        }
+        out.push({
+          step: r + 1,
+          processedRow: r,
+          overflows,
+          overCount: overflows.length,
+          totalSpill,
+          rowAfter: tower[r].slice(),
+          targetVal: tower[qr][qg],
+          visGrid: cloneVis(),
+          done: r === qr
+        });
+      }
+
+      return out;
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      document.getElementById("playBtn").textContent = "▶ Auto Play";
+    }
+
+    function renderPyramidSvg(s) {
+      const svg = document.getElementById("pyramidSvg");
+      const truncNote = document.getElementById("truncNote");
+      const visRows = s.visGrid.length;
+      const { qr, qg } = simCfg;
+
+      const glassW = 64;
+      const glassH = 44;
+      const gapX = 16;
+      const gapY = 34;
+      const padX = 28;
+      const padY = 18;
+
+      const maxCols = visRows;
+      const totalW = Math.max(460, padX * 2 + maxCols * glassW + (maxCols - 1) * gapX);
+      const totalH = padY * 2 + visRows * glassH + (visRows - 1) * gapY;
+
+      svg.setAttribute("viewBox", `0 0 ${totalW} ${totalH}`);
+      svg.setAttribute("width", String(totalW));
+      svg.setAttribute("height", String(totalH));
+
+      const posOf = (r, c) => {
+        const rowW = (r + 1) * glassW + r * gapX;
+        const startX = (totalW - rowW) / 2;
+        return {
+          x: startX + c * (glassW + gapX),
+          y: padY + r * (glassH + gapY)
+        };
+      };
+
+      const overflowMap = new Map();
+      if (s.processedRow !== null) {
+        s.overflows.forEach((o) => overflowMap.set(o.c, o.excess));
+      }
+
+      const parts = [];
+      parts.push(`
+        <defs>
+          <marker id="py-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
+          </marker>
+          <marker id="py-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+          </marker>
+        </defs>
+      `);
+
+      // 1. Edges between rows
+      for (let r = 0; r < visRows - 1; r++) {
+        for (let c = 0; c <= r; c++) {
+          const p = posOf(r, c);
+          const left = posOf(r + 1, c);
+          const right = posOf(r + 1, c + 1);
+          const isSpillingNow = s.processedRow === r && overflowMap.has(c);
+          const excess = isSpillingNow ? overflowMap.get(c) : 0;
+
+          const stroke = isSpillingNow ? "var(--amber)" : "var(--border-strong)";
+          const width = isSpillingNow ? 2.4 : 1.2;
+          const marker = isSpillingNow ? "url(#py-flow)" : "url(#py-muted)";
+          const opacity = isSpillingNow ? 1 : 0.45;
+
+          const x1 = p.x + glassW / 2;
+          const y1 = p.y + glassH;
+          const lx2 = left.x + glassW / 2 + 4;
+          const rx2 = right.x + glassW / 2 - 4;
+          const y2 = left.y - 2;
+
+          parts.push(`<line x1="${x1 - 8}" y1="${y1}" x2="${lx2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" marker-end="${marker}" />`);
+          parts.push(`<line x1="${x1 + 8}" y1="${y1}" x2="${rx2}" y2="${y2}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}" marker-end="${marker}" />`);
+
+          if (isSpillingNow) {
+            parts.push(`<text x="${(x1 - 8 + lx2) / 2 - 12}" y="${(y1 + y2) / 2 + 2}" text-anchor="end" fill="var(--amber)" font-family="var(--mono)" font-size="9" font-weight="700">+${fmtNum(excess)}</text>`);
+            parts.push(`<text x="${(x1 + 8 + rx2) / 2 + 12}" y="${(y1 + y2) / 2 + 2}" text-anchor="start" fill="var(--amber)" font-family="var(--mono)" font-size="9" font-weight="700">+${fmtNum(excess)}</text>`);
+          }
+        }
+      }
+
+      // 2. Glass Nodes
+      for (let r = 0; r < visRows; r++) {
+        for (let c = 0; c <= r; c++) {
+          const { x, y } = posOf(r, c);
+          const val = s.visGrid[r][c];
+          const fillRatio = Math.max(0, Math.min(1, val));
+          const fillH = Math.round((glassH - 4) * fillRatio);
+          const isTarget = r === qr && c === qg;
+          const isOverflowPending = val > 1;
+          const justCapped = s.processedRow === r && overflowMap.has(c);
+
+          let stroke = "var(--border-strong)";
+          let strokeW = 1.5;
+          if (isTarget) { stroke = "var(--accent)"; strokeW = 2.5; }
+          else if (isOverflowPending) { stroke = "var(--amber)"; strokeW = 2.2; }
+          else if (justCapped) { stroke = "var(--ok)"; strokeW = 2.2; }
+
+          const fillRect = fillH > 0
+            ? `<rect x="${x + 2}" y="${y + glassH - 2 - fillH}" width="${glassW - 4}" height="${fillH}" rx="4" fill="var(--amber-fill)" />`
+            : "";
+
+          parts.push(`
+            <g>
+              <rect x="${x}" y="${y}" width="${glassW}" height="${glassH}" rx="7" fill="var(--surface)" stroke="${stroke}" stroke-width="${strokeW}" />
+              ${fillRect}
+              <text x="${x + glassW / 2}" y="${y + 15}" text-anchor="middle" fill="${isTarget ? "var(--accent)" : "var(--muted)"}" font-family="var(--mono)" font-size="9.5" font-weight="700">${isTarget ? `★(${r},${c})` : `(${r},${c})`}</text>
+              <text x="${x + glassW / 2}" y="${y + 34}" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="11" font-weight="700">${fmtNum(val)}</text>
+            </g>
+          `);
+        }
+      }
+
+      svg.innerHTML = parts.join("");
+
+      if (qr >= MAX_VIS_ROWS) {
+        truncNote.style.display = "block";
+        truncNote.textContent = `Showing top ${MAX_VIS_ROWS} rows (0..${MAX_VIS_ROWS - 1}) in the pyramid visual; full simulation runs all ${qr + 1} rows (target (${qr}, ${qg}) = ${s.targetVal.toFixed(5)}).`;
+      } else {
+        truncNote.style.display = "none";
+      }
+    }
+
+    function renderTraceTable() {
+      const tbody = document.getElementById("traceBody");
+      const frag = document.createDocumentFragment();
+      for (let i = 1; i < steps.length; i++) {
+        const s = steps[i];
+        const tr = document.createElement("tr");
+        tr.className = "trace-row";
+        tr.dataset.step = String(i);
+
+        const previewVals = s.rowAfter.length <= 7
+          ? `[${s.rowAfter.map((v) => fmtNum(v)).join(", ")}]`
+          : `[${s.rowAfter.slice(0, 5).map((v) => fmtNum(v)).join(", ")}, … (${s.rowAfter.length} glasses)]`;
+
+        tr.innerHTML = `
+          <td>#${s.step}</td>
+          <td>Row ${s.processedRow}</td>
+          <td style="color:${s.overCount > 0 ? "var(--amber)" : "var(--muted)"}; font-weight:700;">${s.overCount} / ${s.processedRow + 1}</td>
+          <td>${fmtNum(s.totalSpill)}</td>
+          <td>${previewVals}</td>
+        `;
+        tr.addEventListener("click", () => {
+          stopAutoPlay();
+          currentStep = i;
+          renderStep(false);
+        });
+        frag.appendChild(tr);
+      }
+      tbody.innerHTML = "";
+      tbody.appendChild(frag);
+    }
+
+    function renderStep(scrollTable = true) {
+      const s = steps[currentStep];
+      const { poured, qr, qg } = simCfg;
+
+      document.getElementById("stepIndicator").textContent = `Step ${s.step} / ${steps.length - 1}`;
+      document.getElementById("mRow").textContent = s.processedRow === null ? "Pour" : `Row ${s.processedRow}`;
+      document.getElementById("mOver").textContent = String(s.overCount);
+      document.getElementById("mSpill").textContent = fmtNum(s.totalSpill);
+      document.getElementById("mTarget").textContent = Math.min(1, s.targetVal).toFixed(5);
+
+      document.getElementById("prevBtn").disabled = currentStep === 0;
+      document.getElementById("nextBtn").disabled = currentStep === steps.length - 1;
+      document.getElementById("endBtn").disabled = currentStep === steps.length - 1;
+
+      renderPyramidSvg(s);
+
+      const box = document.getElementById("decisionBox");
+      box.classList.toggle("done", s.done);
+      if (s.processedRow === null) {
+        box.innerHTML = `Dumped all <code>poured = ${poured.toLocaleString("en-US")}</code> cups into top glass <code>(0, 0)</code>. Click <strong>Next</strong> to propagate Row 0.`;
+      } else if (s.done) {
+        box.innerHTML = `<strong style="color:var(--ok);">Done!</strong> Finished capping Row <code>${qr}</code>. Target glass <code>(${qr}, ${qg})</code> holds <strong><code>${s.targetVal.toFixed(5)}</code></strong> cups.`;
+      } else if (s.overCount === 0) {
+        box.innerHTML = `<strong>Row ${s.processedRow}:</strong> No glass exceeded <code>1.0</code> cup — zero overflow into Row <code>${s.processedRow + 1}</code>.`;
+      } else {
+        box.innerHTML = `<strong>Row ${s.processedRow}:</strong> <code>${s.overCount}</code> glass${s.overCount > 1 ? "es" : ""} overflowed, capping at <code>1.0</code> and splitting <code>${fmtNum(s.totalSpill)}</code> excess cups into Row <code>${s.processedRow + 1}</code>.`;
+      }
+
+      const rows = document.querySelectorAll("#traceBody tr.trace-row");
+      rows.forEach((r) => {
+        const active = Number(r.dataset.step) === currentStep;
+        r.classList.toggle("active", active);
+        if (active && scrollTable) r.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function runSim(p, r, g) {
+      stopAutoPlay();
+      const poured = Math.max(0, Math.min(1000000000, Math.floor(Number(p) || 0)));
+      const qr = Math.max(0, Math.min(99, Math.floor(Number(r) || 0)));
+      const qg = Math.max(0, Math.min(qr, Math.floor(Number(g) || 0)));
+
+      simCfg = { poured, qr, qg };
+      document.getElementById("inputP").value = poured;
+      document.getElementById("inputR").value = qr;
+      document.getElementById("inputG").value = qg;
+
+      document.querySelectorAll("#presetRow button").forEach((b) => {
+        const match = Number(b.dataset.p) === poured && Number(b.dataset.r) === qr && Number(b.dataset.g) === qg;
+        b.classList.toggle("preset-active", match);
+      });
+
+      steps = buildSimulation(poured, qr, qg);
+      currentStep = 0;
+      renderTraceTable();
+      renderStep(false);
+    }
+
+    // Event wiring
+    document.querySelectorAll("#presetRow button").forEach((btn) => {
+      btn.addEventListener("click", () => runSim(btn.dataset.p, btn.dataset.r, btn.dataset.g));
+    });
+    document.getElementById("runBtn").addEventListener("click", () => {
+      runSim(
+        document.getElementById("inputP").value,
+        document.getElementById("inputR").value,
+        document.getElementById("inputG").value
+      );
+    });
+    ["inputP", "inputR", "inputG"].forEach((id) => {
+      document.getElementById(id).addEventListener("keydown", (e) => {
+        if (e.key === "Enter") document.getElementById("runBtn").click();
+      });
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      stopAutoPlay(); currentStep = 0; renderStep(false);
+    });
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      stopAutoPlay(); if (currentStep > 0) { currentStep--; renderStep(true); }
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      stopAutoPlay(); if (currentStep < steps.length - 1) { currentStep++; renderStep(true); }
+    });
+    document.getElementById("endBtn").addEventListener("click", () => {
+      stopAutoPlay(); currentStep = steps.length - 1; renderStep(true);
+    });
+    document.getElementById("playBtn").addEventListener("click", () => {
+      if (playTimer) { stopAutoPlay(); return; }
+      if (currentStep >= steps.length - 1) currentStep = 0;
+      document.getElementById("playBtn").textContent = "⏸ Pause";
+      const ms = steps.length > 12 ? 250 : 850;
+      playTimer = setInterval(() => {
+        if (currentStep >= steps.length - 1) { stopAutoPlay(); return; }
+        currentStep++;
+        renderStep(true);
+      }, ms);
+    });
+
+    // Boot with 4-Row Cascade (p=8, r=3, g=1)
+    runSim(8, 3, 1);
+  </script>
+</body>
+</html>

@@ -95,6 +95,19 @@ All `explanation.html` artifacts MUST follow the **Swiss Minimal / Linear** desi
 - **Theme-Aware Diagrams**: Inline SVGs MUST reference CSS custom properties (e.g., `var(--border)`, `var(--muted)`, `var(--accent)`, `var(--ok)`) so they remain high-contrast in both Light and Dark modes.
 - **Scannability**: Avoid walls of text; use crisp bordered cards, underlined/pill tabs, inline popovers, and semantic color accents consistently (`lo`, `mid`, `hi`, valid/invalid).
 
+### 3.4 Interactive Simulation Visualization Standards
+Every simulator should pair its step-by-step trace table with a **live, algorithm-native visual** (not just text logs):
+
+- **Choose the Right Visual Metaphor**:
+  - **DP / Memoization / Backtracking**: Live SVG **state-transition graph (DAG)** showing nodes (`f(i)`), active call-stack highlights, curved/straight transition edges, **Cache Hit** highlights (amber dashed), and a final **optimal-path highlight** once the root finishes.
+  - **Pyramids / Grids / Flow DP**: Live SVG **pyramid or 2D grid** with proportional fill bars, active overflow/propagation arrows labeled with transferred amounts, and a distinct badge on the queried target cell.
+  - **Heaps / Priority Queues / Sliding Windows**: Live **frontier chips** (with root/min highlighted), candidate accept/skip cards, and extracted output sequence.
+  - **Binary Search / Math**: Live **search-interval bar** (`lo`, `mid`, `hi`) and zoomed number-line / staircase view.
+- **Show Enough Depth by Default**: Pick default presets and static breakdown diagrams with enough depth (e.g., **4 levels** for pyramids/trees, or a case with at least one duplicate collision / cache hit / greedy trap) so non-trivial behavior is immediately visible on load.
+- **Make Visuals Interactive & Responsive**:
+  - Support `Reset`, `Prev`, `Next`, `Auto Play / Pause`, and `Final Step` controls, plus clicking trace rows or graph nodes to jump directly to that step.
+  - Wrap wide SVG graphs/pyramids in a horizontally scrollable container (`overflow-x: auto`) and gracefully truncate/window the SVG for huge stress-test presets (e.g., `n = 1690` or `row = 33`) while still computing the exact full result and trace.
+
 ---
 
 ## 4. Workflow Checklist for Adding a New Problem
@@ -104,5 +117,15 @@ When asked to add a new LeetCode problem:
 1. **Create the folder** at `problems/<NNNN>-<difficulty>-<slug>/`.
 2. **Write `README.md`** inside the problem folder with description, examples, constraints, and links.
 3. **Write `solution.<ext>`** and **run it locally** to verify all examples and edge cases pass.
-4. **Create `explanation.html`** following Section 3, making sure any interactive JS logic is bug-free and handles edge cases gracefully (including large integers via `BigInt` in JS when numbers can exceed `Number.MAX_SAFE_INTEGER`).
-5. **Update the root `README.md`** problem index table with the new problem, difficulty, approach, and relative links to the solution and HTML artifact.
+4. **Create `explanation.html`** following Section 3 (including the live simulation visualization in Section 3.4), making sure any interactive JS logic is bug-free and handles edge cases gracefully (including large integers via `BigInt` in JS when numbers can exceed `Number.MAX_SAFE_INTEGER`).
+5. **Update the root `README.md`** problem index table with the new problem, difficulty, approach, and relative links to the solution and HTML artifact (keep the table sorted numerically by problem number).
+
+---
+
+## 5. Continuous Improvement — Updating `AGENTS.md` on User Tweaks
+
+Whenever the user asks to tweak a visualization, layout, default depth/preset, folder convention, code style, or explanation pattern during a session:
+
+1. Apply the requested tweak to the current problem first.
+2. **Proactively ask the user** whether they want that tweak codified into `AGENTS.md` (either as a new rule or by updating an existing entry) so all future LeetCode problems follow it automatically.
+3. If the user confirms, update `AGENTS.md` cleanly and keep instructions concise and non-redundant.
