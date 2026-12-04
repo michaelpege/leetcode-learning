@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 2140 — Solving Questions With Brainpower | Top-Down DP (Memoization)</title>
+  <script>
+    // Apply saved or system color mode before first paint to prevent flash
+    (function () {
+      const saved = localStorage.getItem("lc-theme-mode");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-mode", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <style>
+    /* =========================================================================
+       SWISS MINIMAL / LINEAR DESIGN SYSTEM (LIGHT + DARK)
+       ========================================================================= */
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 10px;
+      --radius-sm: 7px;
+    }
+
+    [data-mode="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f7f8fa;
+      --surface-3: #eef0f4;
+      --code-bg: #f7f8fa;
+      --border: #e4e7ec;
+      --border-strong: #cfd5df;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #667085;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --ok-border: rgba(5, 150, 105, 0.30);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.30);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.08);
+      --bad-border: rgba(220, 38, 38, 0.28);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --purple-border: rgba(124, 58, 237, 0.28);
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+      --kw: #7c3aed;
+      --fn: #2563eb;
+      --cm: #667085;
+      --num: #b45309;
+    }
+
+    [data-mode="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #222228;
+      --code-bg: #0d0d10;
+      --border: #27272e;
+      --border-strong: #3a3a44;
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.32);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.32);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.12);
+      --bad-border: rgba(248, 113, 113, 0.32);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+      --purple-border: rgba(167, 139, 250, 0.32);
+      --shadow: none;
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --kw: #c084fc;
+      --fn: #60a5fa;
+      --cm: #71717a;
+      --num: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 64px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container { max-width: 1020px; margin: 0 auto; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+    .badge-num { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .badge-med { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+    .badge-app { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .subtitle { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      align-items: center;
+    }
+
+    /* Segmented Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 22px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .tab-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 { margin: 14px 0 8px; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0 0 10px; color: var(--text-2); font-size: 0.94rem; }
+
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :not(pre) > code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: var(--text);
+    }
+
+    /* Interactive inline glossary term */
+    .term {
+      display: inline;
+      color: var(--accent);
+      border-bottom: 1.5px dashed var(--accent-border);
+      cursor: pointer;
+      font-weight: 500;
+      padding: 0 1px;
+      border-radius: 3px;
+      transition: background 0.12s ease;
+    }
+    .term:hover, .term.open { background: var(--accent-soft); }
+
+    /* Popover */
+    .popover {
+      position: fixed;
+      z-index: 999;
+      width: min(350px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-pop);
+      display: none;
+    }
+    .popover.show { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .popover-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .popover-close { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.95rem; padding: 2px 6px; }
+    .popover-close:hover { color: var(--text); }
+    .popover-body { font-size: 0.85rem; color: var(--text-2); margin-bottom: 10px; line-height: 1.5; }
+    .popover-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
+    .popover-link:hover { text-decoration: underline; }
+
+    /* Cards & Callouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .fyi-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    .fyi-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface-2);
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .callout.green { border-left-color: var(--ok); }
+    .callout.amber { border-left-color: var(--amber); }
+    .callout strong.title { display: block; margin-bottom: 3px; color: var(--text); font-size: 0.92rem; }
+
+    .formula-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      overflow-x: auto;
+      line-height: 1.75;
+      margin-bottom: 14px;
+    }
+
+    /* Interactive DAG Diagram */
+    .dag-layout { display: grid; grid-template-columns: 1.28fr 1fr; gap: 18px; align-items: center; }
+    @media (max-width: 780px) { .dag-layout { grid-template-columns: 1fr; } }
+    .dag-svg {
+      width: 100%;
+      display: block;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px;
+    }
+
+    .term-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .pill {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .pill:hover, .pill.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    /* Simulator controls */
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+    button.ctrl {
+      font-family: var(--sans);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button.ctrl:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+    button.ctrl:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ctrl.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    button.ctrl.primary:hover:not(:disabled) { opacity: 0.92; }
+    button.ctrl.preset-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .inputs-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 14px;
+    }
+
+    .field { flex: 1 1 320px; }
+    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    .input-err { color: var(--bad); font-size: 0.8rem; margin: -8px 0 10px; display: none; }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .step-indicator { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+
+    /* Live State Panel */
+    .state-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .metric .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--mono); }
+    .metric .val { font-family: var(--mono); font-size: 1.02rem; font-weight: 700; margin-top: 2px; word-break: break-all; }
+    .c-accent { color: var(--accent); }
+    .c-amber { color: var(--amber); }
+    .c-purple { color: var(--purple); }
+    .c-ok { color: var(--ok); }
+    .c-bad { color: var(--bad); }
+
+    /* Live State Graph */
+    .graph-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+    .graph-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .graph-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .sim-svg { display: block; margin: 0 auto; min-height: 224px; }
+    .sim-node { cursor: pointer; transition: opacity 0.15s ease; }
+    .sim-node:hover rect { stroke-width: 2.6; }
+
+    /* Question Cards Board */
+    .q-board {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .q-card {
+      background: var(--surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      font-family: var(--mono);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .q-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .q-card.cached { border-color: var(--ok-border); }
+    .q-card.cached.active { border-color: var(--accent); }
+    .q-card.hit { border-color: var(--amber); background: var(--amber-soft); }
+    .q-card.jump-target { border-style: dashed; border-color: var(--purple); }
+
+    .q-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .q-idx { font-weight: 700; color: var(--text); }
+    .q-stats { font-size: 0.8rem; color: var(--text-2); margin-bottom: 6px; }
+    .q-stats strong { color: var(--text); }
+    .q-cache {
+      font-size: 0.73rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .q-cache.filled { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+
+    /* Call Stack Strip */
+    .strip-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .strip-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+    }
+    .chip.top { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .chip.more { border-style: dashed; color: var(--muted); background: transparent; }
+
+    .decision-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 0.89rem;
+      color: var(--text-2);
+    }
+    .decision-box.done { border-left-color: var(--ok); background: var(--ok-soft); }
+    .decision-box.hit { border-left-color: var(--amber); background: var(--amber-soft); }
+
+    /* Trace Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.8rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    tr.trace-row { cursor: pointer; transition: background 0.1s ease; }
+    tr.trace-row:hover { background: var(--surface-2); }
+    tr.trace-row.active { background: var(--accent-soft); }
+    tr.trace-row.active td:first-child { color: var(--accent); font-weight: 700; }
+
+    /* Code Block */
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .kw { color: var(--kw); font-weight: 600; }
+    .fn { color: var(--fn); }
+    .cm { color: var(--cm); font-style: italic; }
+    .num { color: var(--num); }
+
+    /* Complexity & Pitfalls */
+    .complexity-val { font-family: var(--mono); font-size: 1.15rem; font-weight: 700; color: var(--accent); margin: 4px 0 6px; }
+    .pitfall-list { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 0.9rem; }
+    .pitfall-list li { margin-bottom: 8px; }
+    .pitfall-list li strong { color: var(--text); }
+
+    /* Tab 2 & Tab 3 Cards */
+    .stdlib-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .stdlib-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .stdlib-sig { font-family: var(--mono); font-size: 0.94rem; font-weight: 700; color: var(--accent); }
+
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .glossary-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 15px 16px;
+      scroll-margin-top: 20px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .glossary-item.highlight { border-color: var(--accent); background: var(--accent-soft); }
+    .glossary-item h3 { margin: 0 0 6px; font-size: 0.96rem; color: var(--text); }
+    .glossary-item p { margin: 0; font-size: 0.87rem; color: var(--text-2); }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="header-top">
+        <div class="badge-row">
+          <span class="badge badge-num">#2140</span>
+          <span class="badge badge-med">Medium</span>
+          <span class="badge badge-app">Top-Down DP (Memoization)</span>
+          <span class="badge">1 ≤ n ≤ 10⁵</span>
+        </div>
+        <button class="mode-toggle" id="modeToggle" type="button" aria-label="Toggle color theme">
+          <span id="modeIcon">◐</span>
+          <span id="modeLabel">Dark Mode</span>
+        </button>
+      </div>
+      <h1>Solving Questions With Brainpower</h1>
+      <p class="subtitle">
+        Maximize exam points where solving question <code>i</code> earns <code>points[i]</code> but forces you to skip the next <code>brainpower[i]</code> questions.
+      </p>
+      <div class="header-links">
+        <a href="https://leetcode.com/problems/solving-questions-with-brainpower/description/" target="_blank" rel="noopener">LeetCode Problem ↗</a>
+        <a href="solution.py">View solution.py</a>
+      </div>
+    </header>
+
+    <!-- TABS NAV -->
+    <nav class="tabs-nav" role="tablist">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="walkthrough">
+        Walkthrough &amp; Simulator <span class="tab-pill">Core</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="stdlib">
+        Language &amp; Stdlib Deep Dive <span class="tab-pill">Python</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">
+        Concepts &amp; Glossary <span class="tab-pill">7 terms</span>
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         TAB 1: WALKTHROUGH & SIMULATOR
+         ===================================================================== -->
+    <div class="tab-panel active" id="tab-walkthrough" role="tabpanel">
+      <!-- Section 1: Intuition -->
+      <section>
+        <h2><span class="step-num">1</span> Intuition — Why Plain Backtracking Fails &amp; The Core "Aha!"</h2>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0; color: var(--bad);">Plain Backtracking: Exponential O(2ⁿ) (TLE)</h3>
+            <p>
+              At every question <code>i</code>, you have 2 choices: <strong>solve</strong> it (jump to <code>i + bp + 1</code>) or <strong>skip</strong> it (move to <code>i + 1</code>).
+            </p>
+            <p style="margin-bottom:0;">
+              Without caching, the <span class="term" data-term="recursion-tree">recursion tree</span> re-solves the exact same suffix indices over and over — up to <code>2ⁿ</code> calls. Even at <code>n = 40</code>, <code>2⁴⁰ ≈ 10¹²</code> calls; at <code>n = 10⁵</code>, it is astronomical.
+            </p>
+            <div class="fyi-box">
+              <span class="fyi-tag">FYI</span>
+              <span>
+                <span class="term" data-term="ops-per-sec">Ops/sec heuristic</span>: 1 second ≈ <code>10⁷–10⁸</code> simple ops in Python. Anything exponential (<code>2ⁿ</code>) dies around <code>n ≈ 25–30</code>, whereas <code>n = 10⁵</code> requires <code>O(n)</code> or <code>O(n log n)</code>.
+              </span>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-top:0; color: var(--ok);">The "Aha!": Cache Each Suffix Index Once</h3>
+            <p>
+              The maximum points you can earn starting from index <code>i</code> depends <strong>only on <code>i</code></strong> — never on which earlier questions you solved to get there (<span class="term" data-term="optimal-substructure">optimal substructure</span>).
+            </p>
+            <p>
+              Because different paths land on the same index <code>i</code> (<span class="term" data-term="overlapping-subproblems">overlapping subproblems</span>), adding a <code>cache</code> dictionary (<span class="term" data-term="memoization">memoization</span>) ensures each of the <code>n</code> indices is computed <strong>at most once</strong> → <strong>O(n) time</strong>!
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Visual Concept Breakdown -->
+      <section>
+        <h2><span class="step-num">2</span> Visual Breakdown — Recurrence &amp; Cache Hits</h2>
+
+        <div class="formula-box">
+          <strong>backtrack(i)</strong> = 0 &nbsp;&nbsp;<span style="color:var(--muted);">if i ≥ n (<span class="term" data-term="base-case">base case</span>)</span><br/>
+          <strong>backtrack(i)</strong> = max(<span style="color:var(--ok); font-weight:700;">points[i] + backtrack(i + brainpower[i] + 1)</span>, &nbsp;<span style="color:var(--accent); font-weight:700;">backtrack(i + 1)</span>)
+        </div>
+
+        <p>
+          For Example 1 <code>[[3,2], [4,3], [4,4], [2,5]]</code>, watch how <code>backtrack(0)</code> computes <code>backtrack(3) = 2</code> first via its <strong>Solve</strong> branch. Later, when the <strong>Skip</strong> branch reaches <code>backtrack(2)</code> and asks for <code>backtrack(3)</code>, it returns instantly from <code>cache[3]</code>!
+        </p>
+
+        <div class="dag-layout">
+          <svg class="dag-svg" viewBox="0 0 470 250" role="img" aria-label="Call graph for Example 1 showing solve branches, skip branches, and cache hit at index 3">
+            <defs>
+              <marker id="arr-solve" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+              </marker>
+              <marker id="arr-skip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+              </marker>
+              <marker id="arr-hit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+              </marker>
+            </defs>
+
+            <!-- Edges from f(0) -->
+            <g class="dag-edge" data-group="solve">
+              <line x1="76" y1="62" x2="180" y2="52" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arr-solve)" />
+              <text x="108" y="47" fill="var(--ok)" font-family="var(--mono)" font-size="10.5" font-weight="700">solve +3</text>
+            </g>
+            <g class="dag-edge" data-group="skip">
+              <line x1="60" y1="84" x2="112" y2="146" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-skip)" />
+              <text x="53" y="126" fill="var(--accent)" font-family="var(--mono)" font-size="10.5" font-weight="700">skip</text>
+            </g>
+
+            <!-- Edges from f(3) -> OOB -->
+            <g class="dag-edge" data-group="solve">
+              <line x1="232" y1="45" x2="345" y2="45" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr-solve)" />
+              <text x="260" y="37" fill="var(--ok)" font-family="var(--mono)" font-size="10" font-weight="700">solve +2 → 9</text>
+            </g>
+            <g class="dag-edge" data-group="skip">
+              <line x1="229" y1="61" x2="346" y2="95" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-skip)" />
+              <text x="275" y="92" fill="var(--accent)" font-family="var(--mono)" font-size="10">skip → 4</text>
+            </g>
+
+            <!-- Edges from f(1) -->
+            <g class="dag-edge" data-group="solve">
+              <line x1="150" y1="156" x2="346" y2="112" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-solve)" />
+              <text x="225" y="130" fill="var(--ok)" font-family="var(--mono)" font-size="10" font-weight="700">solve +4 → 5</text>
+            </g>
+            <g class="dag-edge" data-group="skip">
+              <line x1="150" y1="176" x2="225" y2="205" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-skip)" />
+              <text x="167" y="205" fill="var(--accent)" font-family="var(--mono)" font-size="10.5" font-weight="700">skip</text>
+            </g>
+
+            <!-- Edges from f(2) -->
+            <g class="dag-edge" data-group="solve">
+              <line x1="274" y1="204" x2="352" y2="122" stroke="var(--ok)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-solve)" />
+              <text x="318" y="182" fill="var(--ok)" font-family="var(--mono)" font-size="10" font-weight="700">solve +4 → 7</text>
+            </g>
+            <g class="dag-edge" data-group="skip hit">
+              <path d="M 244 190 Q 212 135 207 76" fill="none" stroke="var(--amber)" stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#arr-hit)" />
+              <text x="155" y="114" fill="var(--amber)" font-family="var(--mono)" font-size="10" font-weight="700">CACHE HIT!</text>
+            </g>
+
+            <!-- Nodes -->
+            <!-- f(0) -->
+            <rect x="20" y="42" width="56" height="40" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="2.2" />
+            <text x="48" y="59" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="700">f(0)</text>
+            <text x="48" y="74" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="10.5" font-weight="700">= 5</text>
+
+            <!-- f(3) cached! -->
+            <rect x="182" y="30" width="52" height="42" rx="8" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2.2" />
+            <text x="208" y="48" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="700">f(3)</text>
+            <text x="208" y="63" text-anchor="middle" fill="var(--amber)" font-family="var(--mono)" font-size="10.5" font-weight="700">= 2 ★</text>
+
+            <!-- f(1) -->
+            <rect x="96" y="146" width="54" height="40" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.8" />
+            <text x="123" y="163" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="700">f(1)</text>
+            <text x="123" y="178" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="10.5" font-weight="700">= 4</text>
+
+            <!-- f(2) -->
+            <rect x="225" y="190" width="54" height="40" rx="8" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.8" />
+            <text x="252" y="207" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="700">f(2)</text>
+            <text x="252" y="222" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="10.5" font-weight="700">= 4</text>
+
+            <!-- Base case boxes -->
+            <rect x="350" y="28" width="96" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+            <text x="398" y="49" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">i ≥ 4 → 0</text>
+
+            <rect x="350" y="88" width="96" height="34" rx="7" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-dasharray="4 3" />
+            <text x="398" y="109" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">i ≥ 4 → 0</text>
+          </svg>
+
+          <div>
+            <p style="margin-bottom:8px;">Highlight call-graph edges:</p>
+            <div class="term-pills" id="dagPills">
+              <button class="pill active" data-filter="all" type="button">All edges</button>
+              <button class="pill" data-filter="solve" type="button">Solve (+pts)</button>
+              <button class="pill" data-filter="skip" type="button">Skip (i+1)</button>
+              <button class="pill" data-filter="hit" type="button">Cache Hit</button>
+            </div>
+            <div class="callout green" style="margin-bottom:0;">
+              <strong class="title">Why <code>curQIdx</code> Alone Is Enough State</strong>
+              Once you arrive at question <code>i</code> (either by skipping <code>i - 1</code> or jumping over a cooldown from an earlier question), no past cooldown remains active. The remaining subproblem is purely <code>questions[i:]</code>, so <code>cache[i]</code> is always exact.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Interactive Simulator -->
+      <section>
+        <h2><span class="step-num">3</span> Interactive Step-by-Step Simulator</h2>
+        <p>
+          Step through the exact recursive calls of <code>backtrack(0)</code>, watching the call stack grow, base cases return <code>0</code>, <code>cache</code> fill up, and repeated subproblems trigger instant cache hits.
+        </p>
+
+        <div class="presets" id="presetRow">
+          <button class="ctrl preset-active" data-q="[[3,2],[4,3],[4,4],[2,5]]" type="button">Example 1 (ans=5)</button>
+          <button class="ctrl" data-q="[[1,1],[2,2],[3,3],[4,4],[5,5]]" type="button">Example 2 (ans=7)</button>
+          <button class="ctrl" data-q="[[10,3],[8,1],[1,1],[8,1]]" type="button">Greedy Trap (ans=16)</button>
+          <button class="ctrl" data-q="[[21,5],[92,3],[74,2],[39,4],[58,2],[5,5],[49,4],[65,3]]" type="button">8 Questions (ans=157)</button>
+        </div>
+
+        <div class="inputs-row">
+          <div class="field">
+            <label for="inputQ">questions (JSON array of [points, brainpower], max 20 items)</label>
+            <input id="inputQ" type="text" value="[[3,2],[4,3],[4,4],[2,5]]" />
+          </div>
+          <button class="ctrl primary" id="runBtn" type="button">Run Simulation</button>
+        </div>
+        <div class="input-err" id="inputErr"></div>
+
+        <div class="controls-bar">
+          <div class="btn-group">
+            <button class="ctrl" id="resetBtn" type="button">⟲ Reset</button>
+            <button class="ctrl" id="prevBtn" type="button">← Prev</button>
+            <button class="ctrl primary" id="nextBtn" type="button">Next →</button>
+            <button class="ctrl" id="playBtn" type="button">▶ Auto Play</button>
+            <button class="ctrl" id="endBtn" type="button">⏭ Final Step</button>
+          </div>
+          <span class="step-indicator" id="stepIndicator">Step 0 / 0</span>
+        </div>
+
+        <!-- Live State -->
+        <div class="state-panel">
+          <div class="metrics-row">
+            <div class="metric">
+              <div class="label">Event</div>
+              <div class="val c-accent" id="mEvent">Ready</div>
+            </div>
+            <div class="metric">
+              <div class="label">curQIdx</div>
+              <div class="val" id="mIdx">—</div>
+            </div>
+            <div class="metric">
+              <div class="label">Stack Depth</div>
+              <div class="val c-purple" id="mDepth">0</div>
+            </div>
+            <div class="metric">
+              <div class="label">Cached States</div>
+              <div class="val c-ok" id="mCached">0</div>
+            </div>
+            <div class="metric">
+              <div class="label">Cache Hits</div>
+              <div class="val c-amber" id="mHits">0</div>
+            </div>
+          </div>
+
+          <div class="graph-wrap">
+            <div class="graph-head">
+              <span class="strip-label" style="margin:0;">Live State-Transition Graph (click any node to inspect)</span>
+              <div class="graph-legend">
+                <span class="leg-item"><span class="leg-dot" style="background:var(--ok);"></span>Solve (+pts)</span>
+                <span class="leg-item"><span class="leg-dot" style="background:var(--accent);"></span>Skip (+0)</span>
+                <span class="leg-item"><span class="leg-dot" style="background:var(--amber);"></span>Cache Hit</span>
+                <span class="leg-item"><span class="leg-dot" style="background:var(--purple);"></span>Call Stack</span>
+              </div>
+            </div>
+            <svg class="sim-svg" id="simGraph" role="img" aria-label="Dynamic state transition graph for the current questions"></svg>
+          </div>
+
+          <div class="strip-label" style="margin-bottom:6px;">
+            <span>Questions &amp; Memoization Cache (<code>cache[i]</code>)</span>
+            <span id="qLegend">Green = cached · Blue = active · Dashed = jump target</span>
+          </div>
+          <div class="q-board" id="qBoard"></div>
+
+          <div class="strip-box">
+            <div class="strip-label">
+              <span>Active Recursion Call Stack</span>
+              <span id="stackNote">Empty</span>
+            </div>
+            <div class="chip-row" id="stackChips"></div>
+          </div>
+
+          <div class="decision-box" id="decisionBox">
+            Click <strong>Next</strong> to invoke <code>backtrack(0)</code>.
+          </div>
+        </div>
+
+        <!-- Trace Table -->
+        <h3 style="margin-top:0;">Execution Trace Table <span style="font-weight:400; color:var(--muted); font-size:0.82rem;">(click any row to jump to that step)</span></h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Event</th>
+                <th>curQIdx</th>
+                <th>Solve Path</th>
+                <th>Skip Path</th>
+                <th>Return</th>
+                <th>Cache Size</th>
+              </tr>
+            </thead>
+            <tbody id="traceBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 4: Code, Pitfalls & Complexity -->
+      <section>
+        <h2><span class="step-num">4</span> Annotated Code, Pitfalls &amp; Complexity</h2>
+        <pre><code><span class="kw">class</span> <span class="fn">Solution</span>:
+    <span class="kw">def</span> <span class="fn">mostPoints</span>(self, questions: list[list[int]]) -&gt; int:
+        cache = {}
+
+        <span class="kw">def</span> <span class="fn">backtrack</span>(curQIdx):
+            <span class="kw">if</span> curQIdx &gt;= <span class="fn">len</span>(questions):               <span class="cm"># Base case: past the last question</span>
+                <span class="kw">return</span> <span class="num">0</span>
+
+            <span class="kw">if</span> curQIdx <span class="kw">in</span> cache:                        <span class="cm"># O(1) memoization lookup</span>
+                <span class="kw">return</span> cache[curQIdx]
+
+            cache[curQIdx] = <span class="fn">max</span>(
+                questions[curQIdx][<span class="num">0</span>] + <span class="fn">backtrack</span>(curQIdx + questions[curQIdx][<span class="num">1</span>] + <span class="num">1</span>),  <span class="cm"># Solve</span>
+                <span class="fn">backtrack</span>(curQIdx + <span class="num">1</span>)                                                   <span class="cm"># Skip</span>
+            )
+
+            <span class="kw">return</span> cache[curQIdx]
+
+        <span class="kw">return</span> <span class="fn">backtrack</span>(<span class="num">0</span>)</code></pre>
+
+        <h3>Watch Out / Pitfalls</h3>
+        <ul class="pitfall-list">
+          <li>
+            <strong>Off-by-one on the jump index:</strong> Solving <code>curQIdx</code> skips the next <code>brainpower</code> questions, so the next available question is <code>curQIdx + brainpower + 1</code> (not <code>curQIdx + brainpower</code>). For example, if <code>curQIdx = 0</code> and <code>brainpower = 2</code>, you skip <code>1</code> and <code>2</code> and land on <code>3 = 0 + 2 + 1</code>.
+          </li>
+          <li>
+            <strong><span class="term" data-term="recursion-limit">Python Recursion Limit</span> (<code>n ≤ 10⁵</code>):</strong> Python's default recursion depth limit is <code>1000</code>. If a test case skips many questions in a row, top-down recursion can raise <code>RecursionError</code> unless you call <code>sys.setrecursionlimit(200_000)</code> or use iterative bottom-up DP (shown in Tab 2).
+          </li>
+          <li>
+            <strong>32-bit integer overflow in C++ / Java / Go:</strong> With up to <code>10⁵</code> questions each worth <code>10⁵</code> points, the answer can reach <code>10¹⁰</code>, exceeding <code>2³¹ - 1</code>. Python <code>int</code> never overflows, but typed languages need 64-bit <code>long</code> / <code>long long</code>.
+          </li>
+          <li>
+            <strong>Why Greedy doesn't work:</strong> Taking the highest-point question immediately can lock out multiple medium-point questions whose sum is larger (try the <em>Greedy Trap</em> preset above!).
+          </li>
+        </ul>
+
+        <h3>Complexity Analysis</h3>
+        <div class="grid-2">
+          <div class="card">
+            <div class="label mono" style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Time Complexity</div>
+            <div class="complexity-val">O(n)</div>
+            <p style="margin-bottom:0; font-size:0.88rem;">
+              There are <code>n</code> distinct states (<code>curQIdx = 0 .. n - 1</code>). Thanks to <code>cache</code>, each state computes its <code>max(...)</code> transition <strong>once</strong> in <code>O(1)</code> time; every subsequent visit returns in <code>O(1)</code>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label mono" style="font-size:0.74rem; color:var(--muted); text-transform:uppercase;">Space Complexity</div>
+            <div class="complexity-val">O(n)</div>
+            <p style="margin-bottom:0; font-size:0.88rem;">
+              <code>cache</code> stores at most <code>n</code> key-value pairs, and the recursion call stack reaches depth at most <code>n</code> (when following the skip branch <code>0 → 1 → ... → n</code>).
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 2: LANGUAGE & STDLIB DEEP DIVE
+         ===================================================================== -->
+    <div class="tab-panel" id="tab-stdlib" role="tabpanel">
+      <section>
+        <h2><span class="step-num">Py</span> Python Memoization, Closures &amp; Bottom-Up Alternative</h2>
+        <p>How Python executes your cached backtracking solution, plus standard library shortcuts and the iterative DP version.</p>
+
+        <div class="stdlib-card">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">cache = {} (dict) vs. @functools.cache vs. list</span>
+            <span class="badge">O(1) avg lookup</span>
+          </div>
+          <p>
+            Your manual <code>cache = {}</code> dictionary gives explicit, transparent <code>O(1)</code> average memoization. Two other idiomatic Python options exist:
+          </p>
+          <ul class="pitfall-list" style="margin-top:6px;">
+            <li><strong><code>@functools.cache</code> (Python 3.9+):</strong> Automatically memoizes <code>backtrack(curQIdx)</code> with a C-implemented hash table — slightly faster and less boilerplate than a manual <code>dict</code>.</li>
+            <li><strong>Fixed-size <code>list</code> (<code>memo = [-1] * n</code>):</strong> Since <code>curQIdx</code> is a dense integer in <code>[0, n - 1]</code>, array indexing avoids hashing overhead and uses less memory than a <code>dict</code>.</li>
+          </ul>
+        </div>
+
+        <div class="stdlib-card">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">Nested Function Closure (def backtrack)</span>
+            <span class="badge">Lexical Scoping</span>
+          </div>
+          <p style="margin-bottom:0;">
+            Defining <code>backtrack(curQIdx)</code> inside <code>mostPoints</code> lets it read <code>questions</code> and mutate <code>cache</code> directly without passing them as extra arguments on every recursive frame. This also keeps the cache scoped cleanly to a single call of <code>mostPoints</code> (no leaked state across LeetCode test cases).
+          </p>
+        </div>
+
+        <div class="stdlib-card" style="margin-bottom:0;">
+          <div class="stdlib-head">
+            <span class="stdlib-sig">sys.setrecursionlimit &amp; Bottom-Up Iterative DP</span>
+            <span class="badge">Zero Stack Overflow Risk</span>
+          </div>
+          <p>
+            Because every state <code>i</code> only depends on strictly larger indices (<code>i + 1</code> and <code>i + bp + 1</code>), you can eliminate recursion entirely by filling a <code>dp</code> array from right to left (<code>n - 1</code> down to <code>0</code>):
+          </p>
+          <pre style="margin-top:8px;"><code>dp = [<span class="num">0</span>] * (<span class="fn">len</span>(questions) + <span class="num">1</span>)
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="fn">len</span>(questions) - <span class="num">1</span>, -<span class="num">1</span>, -<span class="num">1</span>):
+    pts, bp = questions[i]
+    nxt = <span class="fn">min</span>(<span class="fn">len</span>(questions), i + bp + <span class="num">1</span>)
+    dp[i] = <span class="fn">max</span>(pts + dp[nxt], dp[i + <span class="num">1</span>])
+<span class="kw">return</span> dp[<span class="num">0</span>]</code></pre>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         TAB 3: CONCEPTS & GLOSSARY
+         ===================================================================== -->
+    <div class="tab-panel" id="tab-glossary" role="tabpanel">
+      <section>
+        <h2><span class="step-num">Az</span> Concepts &amp; Glossary</h2>
+        <p>Quick reference for every dynamic programming and recursion term used in Tab 1.</p>
+
+        <div class="glossary-grid">
+          <div class="glossary-item" id="g-memoization">
+            <h3>Memoization (Top-Down DP)</h3>
+            <p>Caching the return value of a pure recursive function the first time it is called with a given input, so future calls with the same input return immediately in <code>O(1)</code>.</p>
+          </div>
+          <div class="glossary-item" id="g-overlapping-subproblems">
+            <h3>Overlapping Subproblems</h3>
+            <p>When a recursive algorithm solves the exact same subproblem (same <code>curQIdx</code>) multiple times along different decision paths. Caching eliminates this redundant work.</p>
+          </div>
+          <div class="glossary-item" id="g-optimal-substructure">
+            <h3>Optimal Substructure</h3>
+            <p>An optimal solution to the whole problem (<code>0..n-1</code>) can be constructed directly from optimal solutions to smaller subproblems (<code>i+1..n-1</code> and <code>i+bp+1..n-1</code>).</p>
+          </div>
+          <div class="glossary-item" id="g-recursion-tree">
+            <h3>Recursion Tree</h3>
+            <p>A tree visualizing every recursive function call and its child calls. Without memoization, a 2-choice recurrence creates a binary tree of up to <code>2ⁿ</code> nodes; with memoization, it collapses into a DAG of <code>n</code> nodes.</p>
+          </div>
+          <div class="glossary-item" id="g-base-case">
+            <h3>Base Case</h3>
+            <p>The terminating condition of recursion (<code>curQIdx &gt;= len(questions) → 0</code>). Once we jump past the final question, no more points can be earned.</p>
+          </div>
+          <div class="glossary-item" id="g-recursion-limit">
+            <h3>Python Recursion Limit</h3>
+            <p>CPython caps call-stack depth at <code>1000</code> by default (<code>sys.getrecursionlimit()</code>) to protect against C stack overflows. Deep top-down DP (<code>n = 10⁵</code>) needs <code>sys.setrecursionlimit</code> or an iterative bottom-up loop.</p>
+          </div>
+          <div class="glossary-item" id="g-ops-per-sec">
+            <h3>Operations per Second (TLE Heuristic)</h3>
+            <p>Online judges allow ~1–2 seconds per test case, equivalent to <code>10⁷–10⁸</code> simple operations in Python. For <code>n = 10⁵</code>, an <code>O(n)</code> DP finishes in milliseconds, while <code>O(2ⁿ)</code> times out.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Self-contained interactive walkthrough for LeetCode #2140 (Solving Questions With Brainpower) · Works offline via <code>file://</code>
+    </footer>
+  </div>
+
+  <!-- FLOATING GLOSSARY POPOVER -->
+  <div class="popover" id="popover" role="dialog" aria-hidden="true">
+    <div class="popover-header">
+      <span class="popover-title" id="popTitle">Term</span>
+      <button class="popover-close" id="popClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="popover-body" id="popBody"></div>
+    <button class="popover-link" id="popJump" type="button">View in Concepts &amp; Glossary →</button>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. THEME TOGGLE (LIGHT / DARK)
+       ========================================================================= */
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("modeToggle");
+      const label = document.getElementById("modeLabel");
+      const icon = document.getElementById("modeIcon");
+
+      function syncButton() {
+        const isDark = root.getAttribute("data-mode") === "dark";
+        label.textContent = isDark ? "Light Mode" : "Dark Mode";
+        icon.textContent = isDark ? "☀" : "◐";
+      }
+      syncButton();
+
+      btn.addEventListener("click", () => {
+        const next = root.getAttribute("data-mode") === "dark" ? "light" : "dark";
+        root.setAttribute("data-mode", next);
+        localStorage.setItem("lc-theme-mode", next);
+        syncButton();
+      });
+    })();
+
+    /* =========================================================================
+       2. TABS NAVIGATION
+       ========================================================================= */
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    function switchTab(tabId) {
+      tabBtns.forEach((b) => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach((p) => {
+        p.classList.toggle("active", p.id === `tab-${tabId}`);
+      });
+    }
+
+    tabBtns.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    /* =========================================================================
+       3. INLINE GLOSSARY POPOVERS
+       ========================================================================= */
+    const GLOSSARY = {
+      "memoization": {
+        title: "Memoization (Top-Down DP)",
+        body: "Storing the result of backtrack(i) in a cache dict so each index i is computed only once, turning O(2ⁿ) into O(n)."
+      },
+      "overlapping-subproblems": {
+        title: "Overlapping Subproblems",
+        body: "Different solve/skip combinations land on the same suffix index i. Caching lets later visits reuse the already-computed answer."
+      },
+      "optimal-substructure": {
+        title: "Optimal Substructure",
+        body: "The best score from index i onward depends only on i and the optimal scores of i+1 and i+bp+1 — never on earlier choices."
+      },
+      "recursion-tree": {
+        title: "Recursion Tree",
+        body: "The branching graph of recursive calls. Without caching, 2 choices per question explode to 2ⁿ nodes; caching collapses it to n nodes."
+      },
+      "base-case": {
+        title: "Base Case",
+        body: "When curQIdx >= len(questions), there are no questions left to answer, so backtrack returns 0."
+      },
+      "recursion-limit": {
+        title: "Python Recursion Limit",
+        body: "CPython defaults to a 1000-frame recursion limit. At n = 10⁵, raise it with sys.setrecursionlimit or use bottom-up iterative DP."
+      },
+      "ops-per-sec": {
+        title: "Ops/Sec TLE Heuristic",
+        body: "Python runs ~10⁷–10⁸ simple ops per second. O(2ⁿ) times out around n ≈ 25–30, while O(n) easily handles n = 10⁵."
+      }
+    };
+
+    const popover = document.getElementById("popover");
+    const popTitle = document.getElementById("popTitle");
+    const popBody = document.getElementById("popBody");
+    const popClose = document.getElementById("popClose");
+    const popJump = document.getElementById("popJump");
+    let activeTermKey = null;
+    let activeTermEl = null;
+
+    function closePopover() {
+      popover.classList.remove("show");
+      popover.setAttribute("aria-hidden", "true");
+      if (activeTermEl) activeTermEl.classList.remove("open");
+      activeTermEl = null;
+      activeTermKey = null;
+    }
+
+    document.querySelectorAll(".term").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = el.dataset.term;
+        if (!GLOSSARY[key]) return;
+        if (activeTermEl === el) { closePopover(); return; }
+        if (activeTermEl) activeTermEl.classList.remove("open");
+        activeTermEl = el;
+        activeTermKey = key;
+        el.classList.add("open");
+
+        popTitle.textContent = GLOSSARY[key].title;
+        popBody.textContent = GLOSSARY[key].body;
+        popover.classList.add("show");
+        popover.setAttribute("aria-hidden", "false");
+
+        const rect = el.getBoundingClientRect();
+        const popRect = popover.getBoundingClientRect();
+        let top = rect.bottom + 8;
+        if (top + popRect.height > window.innerHeight - 12) {
+          top = Math.max(12, rect.top - popRect.height - 8);
+        }
+        let left = Math.min(rect.left, window.innerWidth - popRect.width - 12);
+        left = Math.max(12, left);
+        popover.style.top = `${top}px`;
+        popover.style.left = `${left}px`;
+      });
+    });
+
+    popClose.addEventListener("click", closePopover);
+    document.addEventListener("click", (e) => { if (!popover.contains(e.target)) closePopover(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePopover(); });
+
+    popJump.addEventListener("click", () => {
+      const targetId = `g-${activeTermKey}`;
+      closePopover();
+      switchTab("glossary");
+      const card = document.getElementById(targetId);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("highlight");
+        setTimeout(() => card.classList.remove("highlight"), 1800);
+      }
+    });
+
+    /* =========================================================================
+       4. INTERACTIVE DAG FILTER PILLS
+       ========================================================================= */
+    const dagPills = document.querySelectorAll("#dagPills .pill");
+    const dagEdges = document.querySelectorAll(".dag-edge");
+
+    dagPills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        const filter = pill.dataset.filter;
+        dagPills.forEach((p) => p.classList.toggle("active", p === pill));
+        dagEdges.forEach((edge) => {
+          const groups = (edge.dataset.group || "").split(" ");
+          const match = filter === "all" || groups.includes(filter);
+          edge.style.opacity = match ? "1" : "0.14";
+        });
+      });
+    });
+
+    /* =========================================================================
+       5. TOP-DOWN MEMOIZATION SIMULATOR
+       ========================================================================= */
+    let currentQuestions = [];
+    let steps = [];
+    let currentStep = 0;
+    let playTimer = null;
+
+    function buildSimulation(questions) {
+      const n = questions.length;
+      const cache = new Map();
+      const choiceMap = new Map();
+      const stack = [];
+      let hits = 0;
+      const trace = [];
+
+      function snapshot(type, idx, extra = {}) {
+        trace.push({
+          step: trace.length,
+          type,
+          idx,
+          stack: stack.slice(),
+          cache: new Map(cache),
+          choices: new Map(choiceMap),
+          hits,
+          ...extra
+        });
+      }
+
+      // Step 0
+      snapshot("INIT", null, {
+        msg: `Ready with <code>${n}</code> questions. Click <strong>Next</strong> to invoke <code>backtrack(0)</code>.`
+      });
+
+      function backtrack(i, parentIdx = null, edgeKind = null) {
+        stack.push(i);
+        if (i >= n) {
+          snapshot("BASE", i, {
+            parentIdx,
+            edgeKind,
+            ret: 0,
+            msg: `<strong>Base Case:</strong> <code>curQIdx = ${i} ≥ ${n}</code> (out of bounds). Return <code>0</code>.`
+          });
+          stack.pop();
+          return 0;
+        }
+
+        if (cache.has(i)) {
+          hits += 1;
+          const val = cache.get(i);
+          snapshot("HIT", i, {
+            parentIdx,
+            edgeKind,
+            ret: val,
+            msg: `<strong style="color:var(--amber);">Cache Hit!</strong> <code>cache[${i}] = ${val}</code> was already computed. Return <code>${val}</code> in <code>O(1)</code> without recursing!`
+          });
+          stack.pop();
+          return val;
+        }
+
+        const [pts, bp] = questions[i];
+        const jumpIdx = i + bp + 1;
+        snapshot("ENTER", i, {
+          parentIdx,
+          edgeKind,
+          jumpIdx,
+          msg: `<strong>Enter <code>backtrack(${i})</code>:</strong> Q${i} has <code>points=${pts}</code>, <code>brainpower=${bp}</code>. Computing <strong>Solve</strong> (<code>${pts} + f(${jumpIdx})</code>) and <strong>Skip</strong> (<code>f(${i + 1})</code>).`
+        });
+
+        const solveVal = pts + backtrack(jumpIdx, i, "solve");
+        const skipVal = backtrack(i + 1, i, "skip");
+        const best = Math.max(solveVal, skipVal);
+        const winner = solveVal >= skipVal ? "Solve" : "Skip";
+
+        cache.set(i, best);
+        choiceMap.set(i, winner);
+
+        const isRoot = stack.length === 1 && i === 0;
+        snapshot(isRoot ? "DONE" : "MEMO", i, {
+          parentIdx,
+          edgeKind,
+          jumpIdx,
+          solveVal,
+          skipVal,
+          ret: best,
+          winner,
+          msg: isRoot
+            ? `<strong style="color:var(--ok);">Done!</strong> <code>cache[0] = max(Solve ${solveVal}, Skip ${skipVal}) = ${best}</code> (${winner}). Final answer: <strong>${best}</strong>.`
+            : `<strong>Memoize <code>cache[${i}] = ${best}</code>:</strong> <code>max(Solve ${pts} + f(${jumpIdx}) = ${solveVal}, Skip f(${i + 1}) = ${skipVal})</code> → best is <strong>${winner}</strong> (<code>${best}</code>).`
+        });
+
+        stack.pop();
+        return best;
+      }
+
+      backtrack(0);
+      return trace;
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      document.getElementById("playBtn").textContent = "▶ Auto Play";
+    }
+
+    function renderTraceTable() {
+      const tbody = document.getElementById("traceBody");
+      const frag = document.createDocumentFragment();
+      for (let i = 1; i < steps.length; i++) {
+        const s = steps[i];
+        const tr = document.createElement("tr");
+        tr.className = "trace-row";
+        tr.dataset.step = String(i);
+
+        const badgeColor =
+          s.type === "HIT" ? "var(--amber)" :
+          s.type === "DONE" || s.type === "MEMO" ? "var(--ok)" :
+          s.type === "BASE" ? "var(--muted)" : "var(--accent)";
+
+        const solveTxt = s.solveVal !== undefined ? `${s.solveVal}` : "—";
+        const skipTxt = s.skipVal !== undefined ? `${s.skipVal}` : "—";
+        const retTxt = s.ret !== undefined ? `<strong>${s.ret}</strong>` : "…";
+
+        tr.innerHTML = `
+          <td>#${s.step}</td>
+          <td style="color:${badgeColor}; font-weight:700;">${s.type}</td>
+          <td>f(${s.idx})</td>
+          <td>${solveTxt}</td>
+          <td>${skipTxt}</td>
+          <td>${retTxt}</td>
+          <td>${s.cache.size} / ${currentQuestions.length}</td>
+        `;
+        tr.addEventListener("click", () => {
+          stopAutoPlay();
+          currentStep = i;
+          renderStep(false);
+        });
+        frag.appendChild(tr);
+      }
+      tbody.innerHTML = "";
+      tbody.appendChild(frag);
+    }
+
+    function renderSimGraph(s) {
+      const svg = document.getElementById("simGraph");
+      const n = currentQuestions.length;
+      const nodeW = 84;
+      const nodeH = 58;
+      const spacing = 126;
+      const padX = 28;
+      const nodeY = 142;
+      const totalW = Math.max(540, padX * 2 + n * spacing + nodeW);
+      const totalH = 224;
+
+      svg.setAttribute("viewBox", `0 0 ${totalW} ${totalH}`);
+      svg.setAttribute("width", String(totalW));
+      svg.setAttribute("height", String(totalH));
+
+      const xOf = (idx) => padX + idx * spacing;
+      const cxOf = (idx) => xOf(idx) + nodeW / 2;
+      const stackSet = new Set(s.stack.filter((x) => x < n));
+
+      // Compute optimal path from f(0) when simulation is DONE
+      const optEdges = new Set();
+      const optNodes = new Set();
+      if (s.type === "DONE") {
+        let cur = 0;
+        while (cur < n) {
+          optNodes.add(cur);
+          const ch = s.choices.get(cur);
+          if (ch === "Solve") {
+            const nxt = Math.min(n, cur + currentQuestions[cur][1] + 1);
+            optEdges.add(`solve-${cur}`);
+            cur = nxt;
+          } else {
+            optEdges.add(`skip-${cur}`);
+            cur = cur + 1;
+          }
+        }
+        optNodes.add(n);
+      }
+
+      const activeTargetNode = s.idx !== null ? Math.min(n, s.idx) : null;
+      const parts = [];
+
+      parts.push(`
+        <defs>
+          <marker id="sg-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
+          </marker>
+          <marker id="sg-solve" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+          </marker>
+          <marker id="sg-skip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+          </marker>
+          <marker id="sg-hit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+          </marker>
+        </defs>
+      `);
+
+      // 1. Draw Skip edges (horizontal i -> i+1)
+      for (let i = 0; i < n; i++) {
+        const x1 = xOf(i) + nodeW;
+        const x2 = xOf(i + 1) - 3;
+        const y = nodeY + nodeH / 2;
+        const isLiveEdge = s.parentIdx === i && s.edgeKind === "skip" && activeTargetNode === i + 1;
+        const isHitEdge = isLiveEdge && s.type === "HIT";
+        const isOpt = optEdges.has(`skip-${i}`);
+        const isChosen = s.choices.get(i) === "Skip";
+
+        let stroke = "var(--border-strong)";
+        let marker = "url(#sg-muted)";
+        let width = 1.5;
+        let dash = "";
+        let opacity = s.type === "DONE" && !isOpt ? 0.25 : 0.75;
+
+        if (isHitEdge) {
+          stroke = "var(--amber)"; marker = "url(#sg-hit)"; width = 2.8; dash = "5 3"; opacity = 1;
+        } else if (isLiveEdge || isOpt) {
+          stroke = "var(--accent)"; marker = "url(#sg-skip)"; width = 2.8; opacity = 1;
+        } else if (isChosen) {
+          stroke = "var(--accent)"; marker = "url(#sg-skip)"; width = 2; opacity = 0.85;
+        }
+
+        parts.push(`<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${stroke}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} opacity="${opacity}" marker-end="${marker}" />`);
+        if (isLiveEdge || isOpt) {
+          parts.push(`<text x="${(x1 + x2) / 2}" y="${y + 14}" text-anchor="middle" fill="${stroke}" font-family="var(--mono)" font-size="9.5" font-weight="700">${isHitEdge ? "HIT" : "skip"}</text>`);
+        }
+      }
+
+      // 2. Draw Solve edges (curved arcs above nodes i -> min(n, i + bp + 1))
+      for (let i = 0; i < n; i++) {
+        const [pts, bp] = currentQuestions[i];
+        const rawTarget = i + bp + 1;
+        const target = Math.min(n, rawTarget);
+        const span = Math.max(1, target - i);
+
+        const x1 = cxOf(i) + 6;
+        const x2 = cxOf(target) - 6;
+        const yBase = nodeY - 2;
+        const arcLift = Math.min(114, 34 + span * 20);
+        const midX = (x1 + x2) / 2;
+        const ctrlY = yBase - arcLift;
+        const labelY = yBase - arcLift * 0.54 - 4;
+
+        const isLiveEdge = s.parentIdx === i && s.edgeKind === "solve" && activeTargetNode === target;
+        const isHitEdge = isLiveEdge && s.type === "HIT";
+        const isOpt = optEdges.has(`solve-${i}`);
+        const isChosen = s.choices.get(i) === "Solve";
+
+        let stroke = "var(--border-strong)";
+        let marker = "url(#sg-muted)";
+        let width = 1.4;
+        let dash = "4 3";
+        let opacity = s.type === "DONE" && !isOpt ? 0.2 : 0.65;
+
+        if (isHitEdge) {
+          stroke = "var(--amber)"; marker = "url(#sg-hit)"; width = 2.8; dash = "5 3"; opacity = 1;
+        } else if (isLiveEdge || isOpt) {
+          stroke = "var(--ok)"; marker = "url(#sg-solve)"; width = 2.8; dash = ""; opacity = 1;
+        } else if (isChosen) {
+          stroke = "var(--ok)"; marker = "url(#sg-solve)"; width = 2; dash = ""; opacity = 0.85;
+        }
+
+        parts.push(`<path d="M ${x1} ${yBase} Q ${midX} ${ctrlY} ${x2} ${yBase}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} opacity="${opacity}" marker-end="${marker}" />`);
+        const lbl = isHitEdge ? `+${pts} (HIT)` : `+${pts}`;
+        parts.push(`<text x="${midX}" y="${labelY}" text-anchor="middle" fill="${isLiveEdge || isOpt || isChosen ? stroke : "var(--muted)"}" font-family="var(--mono)" font-size="10" font-weight="${isLiveEdge || isOpt ? "700" : "600"}" opacity="${opacity}">${lbl}</text>`);
+      }
+
+      // 3. Draw Question Nodes f(0)..f(n-1)
+      for (let i = 0; i < n; i++) {
+        const [pts, bp] = currentQuestions[i];
+        const x = xOf(i);
+        const isActive = s.idx === i;
+        const isHit = isActive && s.type === "HIT";
+        const isCached = s.cache.has(i);
+        const onStack = stackSet.has(i);
+        const isOpt = optNodes.has(i);
+
+        let fill = "var(--surface)";
+        let stroke = "var(--border-strong)";
+        let strokeW = 1.6;
+
+        if (isHit) {
+          fill = "var(--amber-soft)"; stroke = "var(--amber)"; strokeW = 2.6;
+        } else if (isActive) {
+          fill = s.type === "DONE" || s.type === "MEMO" ? "var(--ok-soft)" : "var(--accent-soft)";
+          stroke = s.type === "DONE" || s.type === "MEMO" ? "var(--ok)" : "var(--accent)";
+          strokeW = 2.6;
+        } else if (isOpt) {
+          fill = "var(--ok-soft)"; stroke = "var(--ok)"; strokeW = 2.2;
+        } else if (onStack) {
+          fill = "var(--purple-soft)"; stroke = "var(--purple)"; strokeW = 2;
+        } else if (isCached) {
+          fill = "var(--surface)"; stroke = "var(--ok)"; strokeW = 1.8;
+        }
+
+        const subText = isCached
+          ? `<text x="${x + nodeW / 2}" y="${nodeY + 49}" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="10.5" font-weight="700">dp=${s.cache.get(i)}</text>`
+          : `<text x="${x + nodeW / 2}" y="${nodeY + 49}" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="9.5">uncached</text>`;
+
+        parts.push(`
+          <g class="sim-node" data-node="${i}">
+            <rect x="${x}" y="${nodeY}" width="${nodeW}" height="${nodeH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="${strokeW}" />
+            <text x="${x + nodeW / 2}" y="${nodeY + 17}" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="11.5" font-weight="700">f(${i})</text>
+            <text x="${x + nodeW / 2}" y="${nodeY + 32}" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="9.5">[${pts}, bp:${bp}]</text>
+            ${subText}
+          </g>
+        `);
+      }
+
+      // 4. Draw OOB Terminal Node (i >= n -> 0)
+      const oobX = xOf(n);
+      const isBaseActive = s.type === "BASE";
+      parts.push(`
+        <g>
+          <rect x="${oobX}" y="${nodeY}" width="${nodeW}" height="${nodeH}" rx="8"
+            fill="${isBaseActive ? "var(--accent-soft)" : "var(--surface)"}"
+            stroke="${isBaseActive ? "var(--accent)" : optNodes.has(n) ? "var(--ok)" : "var(--border-strong)"}"
+            stroke-width="${isBaseActive ? "2.4" : "1.6"}" stroke-dasharray="4 3" />
+          <text x="${oobX + nodeW / 2}" y="${nodeY + 23}" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="11" font-weight="700">i ≥ ${n}</text>
+          <text x="${oobX + nodeW / 2}" y="${nodeY + 42}" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="10.5" font-weight="700">return 0</text>
+        </g>
+      `);
+
+      svg.innerHTML = parts.join("");
+
+      // Allow clicking any node f(i) to jump to its MEMO (or ENTER) step
+      svg.querySelectorAll(".sim-node").forEach((g) => {
+        g.addEventListener("click", () => {
+          const targetIdx = Number(g.dataset.node);
+          const memoIdx = steps.findIndex((st) => st.idx === targetIdx && (st.type === "MEMO" || st.type === "DONE"));
+          const enterIdx = steps.findIndex((st) => st.idx === targetIdx && st.type === "ENTER");
+          const jumpTo = memoIdx !== -1 ? memoIdx : enterIdx;
+          if (jumpTo !== -1) {
+            stopAutoPlay();
+            currentStep = jumpTo;
+            renderStep(true);
+          }
+        });
+      });
+    }
+
+    function renderStep(scrollTable = true) {
+      const s = steps[currentStep];
+      renderSimGraph(s);
+      document.getElementById("stepIndicator").textContent = `Step ${s.step} / ${steps.length - 1}`;
+      document.getElementById("mEvent").textContent = s.type;
+      document.getElementById("mIdx").textContent = s.idx === null ? "—" : `f(${s.idx})`;
+      document.getElementById("mDepth").textContent = String(s.stack.length);
+      document.getElementById("mCached").textContent = `${s.cache.size} / ${currentQuestions.length}`;
+      document.getElementById("mHits").textContent = String(s.hits);
+
+      document.getElementById("prevBtn").disabled = currentStep === 0;
+      document.getElementById("nextBtn").disabled = currentStep === steps.length - 1;
+      document.getElementById("endBtn").disabled = currentStep === steps.length - 1;
+
+      // Render Question Cards
+      const qBoard = document.getElementById("qBoard");
+      qBoard.innerHTML = currentQuestions.map(([pts, bp], idx) => {
+        const isActive = s.idx === idx;
+        const isHit = isActive && s.type === "HIT";
+        const isCached = s.cache.has(idx);
+        const isJumpTarget = s.jumpIdx === idx && s.type === "ENTER";
+        const cls = [
+          "q-card",
+          isActive ? "active" : "",
+          isHit ? "hit" : "",
+          isCached ? "cached" : "",
+          isJumpTarget ? "jump-target" : ""
+        ].filter(Boolean).join(" ");
+
+        const cacheVal = isCached
+          ? `<div class="q-cache filled"><span>dp=${s.cache.get(idx)}</span><span>${s.choices.get(idx)}</span></div>`
+          : `<div class="q-cache"><span>uncached</span><span>→${idx + bp + 1}</span></div>`;
+
+        return `
+          <div class="${cls}">
+            <div class="q-head">
+              <span class="q-idx">Q${idx}</span>
+              <span>bp:${bp}</span>
+            </div>
+            <div class="q-stats">pts: <strong>${pts}</strong></div>
+            ${cacheVal}
+          </div>
+        `;
+      }).join("");
+
+      // Render Call Stack
+      const stackChips = document.getElementById("stackChips");
+      const stackNote = document.getElementById("stackNote");
+      if (s.stack.length === 0) {
+        stackChips.innerHTML = `<span class="chip more">Empty stack</span>`;
+        stackNote.textContent = "Depth 0";
+      } else {
+        stackChips.innerHTML = s.stack.map((frameIdx, pos) => {
+          const isTop = pos === s.stack.length - 1;
+          const arrow = pos > 0 ? `<span style="color:var(--muted); font-family:var(--mono); font-size:0.78rem;">→</span>` : "";
+          return `${arrow}<span class="chip ${isTop ? "top" : ""}">f(${frameIdx})</span>`;
+        }).join("");
+        stackNote.textContent = `Depth ${s.stack.length}`;
+      }
+
+      // Decision Box
+      const box = document.getElementById("decisionBox");
+      box.classList.toggle("done", s.type === "DONE");
+      box.classList.toggle("hit", s.type === "HIT");
+      box.innerHTML = s.msg;
+
+      // Highlight Trace Row
+      const rows = document.querySelectorAll("#traceBody tr.trace-row");
+      rows.forEach((r) => {
+        const active = Number(r.dataset.step) === currentStep;
+        r.classList.toggle("active", active);
+        if (active && scrollTable) r.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    function runForQuestions(rawStr) {
+      stopAutoPlay();
+      const errEl = document.getElementById("inputErr");
+      errEl.style.display = "none";
+
+      let parsed;
+      try {
+        parsed = JSON.parse(rawStr);
+      } catch {
+        errEl.textContent = "Invalid JSON. Use format like [[3,2],[4,3],[4,4],[2,5]].";
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (
+        !Array.isArray(parsed) ||
+        parsed.length < 1 ||
+        parsed.length > 20 ||
+        !parsed.every((pair) => Array.isArray(pair) && pair.length === 2 && Number.isFinite(pair[0]) && Number.isFinite(pair[1]) && pair[0] >= 1 && pair[1] >= 0)
+      ) {
+        errEl.textContent = "Provide 1 to 20 [points, brainpower] pairs with points ≥ 1 and brainpower ≥ 0.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      currentQuestions = parsed.map(([p, b]) => [Math.floor(p), Math.floor(b)]);
+      const normalized = JSON.stringify(currentQuestions);
+      document.getElementById("inputQ").value = normalized;
+      document.querySelectorAll("#presetRow button").forEach((b) => {
+        b.classList.toggle("preset-active", b.dataset.q === normalized);
+      });
+
+      steps = buildSimulation(currentQuestions);
+      currentStep = 0;
+      renderTraceTable();
+      renderStep(false);
+    }
+
+    // Event wiring
+    document.querySelectorAll("#presetRow button").forEach((btn) => {
+      btn.addEventListener("click", () => runForQuestions(btn.dataset.q));
+    });
+    document.getElementById("runBtn").addEventListener("click", () => {
+      runForQuestions(document.getElementById("inputQ").value);
+    });
+    document.getElementById("inputQ").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") runForQuestions(e.target.value);
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      currentStep = 0;
+      renderStep(false);
+    });
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      if (currentStep > 0) { currentStep--; renderStep(true); }
+    });
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      if (currentStep < steps.length - 1) { currentStep++; renderStep(true); }
+    });
+    document.getElementById("endBtn").addEventListener("click", () => {
+      stopAutoPlay();
+      currentStep = steps.length - 1;
+      renderStep(true);
+    });
+    document.getElementById("playBtn").addEventListener("click", () => {
+      if (playTimer) { stopAutoPlay(); return; }
+      if (currentStep >= steps.length - 1) currentStep = 0;
+      document.getElementById("playBtn").textContent = "⏸ Pause";
+      playTimer = setInterval(() => {
+        if (currentStep >= steps.length - 1) { stopAutoPlay(); return; }
+        currentStep++;
+        renderStep(true);
+      }, 650);
+    });
+
+    // Boot with Example 1
+    runForQuestions("[[3,2],[4,3],[4,4],[2,5]]");
+  </script>
+</body>
+</html>

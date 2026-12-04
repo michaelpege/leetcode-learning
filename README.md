@@ -21,6 +21,7 @@ leetcode/
 | :-: | :-: | --- | --- | :-: | :-: |
 | 264 | Medium | [Ugly Number II](https://leetcode.com/problems/ugly-number-ii/description/) | Min-Heap + Deduplication Hash Table | [solution.py](problems/0264-medium-ugly-number-ii/solution.py) | [explanation.html](problems/0264-medium-ugly-number-ii/explanation.html) |
 | 1201 | Medium | [Ugly Number III](https://leetcode.com/problems/ugly-number-iii/) | Binary Search on the Count (Inclusion-Exclusion) | [solution.py](problems/1201-medium-ugly-number-iii/solution.py) | [explanation.html](problems/1201-medium-ugly-number-iii/explanation.html) |
+| 2140 | Medium | [Solving Questions With Brainpower](https://leetcode.com/problems/solving-questions-with-brainpower/description/) | Top-Down DP (Cached Backtracking / Memoization) | [solution.py](problems/2140-medium-solving-questions-with-brainpower/solution.py) | [explanation.html](problems/2140-medium-solving-questions-with-brainpower/explanation.html) |
 
 ## How to Use
 
