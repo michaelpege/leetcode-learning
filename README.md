@@ -23,6 +23,7 @@ leetcode/
 | 799 | Medium | [Champagne Tower](https://leetcode.com/problems/champagne-tower/description/) | 2D DP / Row-by-Row Overflow Simulation | [solution.py](problems/0799-medium-champagne-tower/solution.py) | [explanation.html](problems/0799-medium-champagne-tower/explanation.html) |
 | 1201 | Medium | [Ugly Number III](https://leetcode.com/problems/ugly-number-iii/) | Binary Search on the Count (Inclusion-Exclusion) | [solution.py](problems/1201-medium-ugly-number-iii/solution.py) | [explanation.html](problems/1201-medium-ugly-number-iii/explanation.html) |
 | 2140 | Medium | [Solving Questions With Brainpower](https://leetcode.com/problems/solving-questions-with-brainpower/description/) | Top-Down DP (Cached Backtracking / Memoization) | [solution.py](problems/2140-medium-solving-questions-with-brainpower/solution.py) | [explanation.html](problems/2140-medium-solving-questions-with-brainpower/explanation.html) |
+| 3561 | Medium | [Resulting String After Adjacent Removals](https://leetcode.com/problems/resulting-string-after-adjacent-removals/description/) | Single-Pass Stack (LIFO) | [solution.py](problems/3561-medium-resulting-string-after-adjacent-removals/solution.py) | [explanation.html](problems/3561-medium-resulting-string-after-adjacent-removals/explanation.html) |
 
 ## How to Use
 

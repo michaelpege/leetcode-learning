@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 3561 — Resulting String After Adjacent Removals | Single-Pass Stack</title>
+  <script>
+    // Apply saved or system color mode before first paint to prevent flash
+    (function () {
+      const saved = localStorage.getItem("lc-theme-mode");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-mode", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <style>
+    /* =========================================================================
+       SWISS MINIMAL / LINEAR DESIGN SYSTEM (LIGHT + DARK)
+       ========================================================================= */
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 10px;
+      --radius-sm: 7px;
+    }
+
+    [data-mode="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f7f8fa;
+      --surface-3: #eef0f4;
+      --code-bg: #f7f8fa;
+      --border: #e4e7ec;
+      --border-strong: #cfd5df;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #667085;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --ok-border: rgba(5, 150, 105, 0.30);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.30);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.08);
+      --bad-border: rgba(220, 38, 38, 0.28);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --purple-border: rgba(124, 58, 237, 0.28);
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+      --kw: #7c3aed;
+      --fn: #2563eb;
+      --cm: #667085;
+      --num: #b45309;
+      --str: #059669;
+    }
+
+    [data-mode="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #222228;
+      --code-bg: #0d0d10;
+      --border: #27272e;
+      --border-strong: #3a3a44;
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.32);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.32);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.12);
+      --bad-border: rgba(248, 113, 113, 0.32);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+      --purple-border: rgba(167, 139, 250, 0.32);
+      --shadow: none;
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --kw: #c084fc;
+      --fn: #60a5fa;
+      --cm: #71717a;
+      --num: #fbbf24;
+      --str: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 64px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+    .badge-num { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .badge-med { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+    .badge-app { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .subtitle { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      align-items: center;
+    }
+
+    /* Segmented Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 22px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .tab-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-pill { background: var(--accent-soft); color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 { margin: 14px 0 8px; font-size: 0.96rem; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0 0 10px; color: var(--text-2); font-size: 0.94rem; }
+
+    code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    :not(pre) > code {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: var(--text);
+    }
+
+    /* Interactive inline glossary term */
+    .term {
+      display: inline;
+      color: var(--accent);
+      border-bottom: 1.5px dashed var(--accent-border);
+      cursor: pointer;
+      font-weight: 500;
+      padding: 0 1px;
+      border-radius: 3px;
+      transition: background 0.12s ease;
+    }
+    .term:hover, .term.open { background: var(--accent-soft); }
+
+    /* Popover */
+    .popover {
+      position: fixed;
+      z-index: 999;
+      width: min(350px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-pop);
+      display: none;
+    }
+    .popover.show { display: block; }
+    .popover-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .popover-title { font-weight: 700; font-size: 0.9rem; color: var(--text); }
+    .popover-close { background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 0.95rem; padding: 2px 6px; }
+    .popover-close:hover { color: var(--text); }
+    .popover-body { font-size: 0.85rem; color: var(--text-2); margin-bottom: 10px; line-height: 1.5; }
+    .popover-link { font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none; border: none; padding: 0; cursor: pointer; }
+    .popover-link:hover { text-decoration: underline; }
+
+    /* Grids, Cards & Callouts */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+
+    .fyi-box {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    .fyi-tag {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .callout {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      background: var(--surface-2);
+      padding: 12px 15px;
+      border-radius: var(--radius-sm);
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .callout.green { border-left-color: var(--ok); }
+    .callout.amber { border-left-color: var(--amber); }
+    .callout strong.title { display: block; margin-bottom: 3px; color: var(--text); font-size: 0.92rem; }
+
+    .formula-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      overflow-x: auto;
+      line-height: 1.75;
+      margin-bottom: 14px;
+    }
+
+    /* Concept Diagram Layout */
+    .concept-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 820px) { .concept-grid { grid-template-columns: 1fr; } }
+
+    .svg-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .svg-box svg { width: 100%; height: auto; display: block; }
+
+    /* Equivalence & Comparison Strip */
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      margin-top: 10px;
+    }
+    .compare-table th, .compare-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    /* Simulator Controls */
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+    button.ctrl {
+      font-family: var(--sans);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button.ctrl:hover:not(:disabled) { background: var(--surface-3); border-color: var(--border-strong); }
+    button.ctrl:disabled { opacity: 0.42; cursor: not-allowed; }
+    button.ctrl.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    button.ctrl.primary:hover:not(:disabled) { opacity: 0.92; }
+    button.ctrl.preset-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    .field { flex: 1 1 260px; }
+    .field label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+    .mode-pill-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .mode-pill-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .input-err { color: var(--bad); font-size: 0.8rem; margin: -6px 0 10px; display: none; }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .step-indicator { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
+
+    /* Live State Panel */
+    .state-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .metrics-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+    }
+    .metric .label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-family: var(--mono); }
+    .metric .val { font-family: var(--mono); font-size: 1.02rem; font-weight: 700; margin-top: 2px; word-break: break-all; }
+    .c-accent { color: var(--accent); }
+    .c-amber { color: var(--amber); }
+    .c-purple { color: var(--purple); }
+    .c-ok { color: var(--ok); }
+    .c-bad { color: var(--bad); }
+
+    /* Live Tape + Stack Visual */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) { .viz-grid { grid-template-columns: 1fr; } }
+
+    .viz-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+    .viz-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .viz-head strong { color: var(--text); font-size: 0.82rem; }
+
+    .tape-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .tape-cell {
+      width: 44px;
+      padding: 6px 4px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      text-align: center;
+      font-family: var(--mono);
+      transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    .tape-cell .t-idx { font-size: 0.64rem; color: var(--muted); line-height: 1.1; }
+    .tape-cell .t-chr { font-size: 1.05rem; font-weight: 700; color: var(--text); margin: 2px 0; }
+    .tape-cell .t-ord { font-size: 0.63rem; color: var(--muted); line-height: 1.1; }
+    .tape-cell.current { border-color: var(--accent); background: var(--accent-soft); }
+    .tape-cell.current .t-chr { color: var(--accent); }
+    .tape-cell.lookahead { border-color: var(--purple); border-style: dashed; background: var(--purple-soft); }
+    .tape-cell.removed { opacity: 0.45; border-color: var(--bad-border); background: var(--bad-soft); }
+    .tape-cell.removed .t-chr { text-decoration: line-through; color: var(--bad); }
+    .tape-cell.kept { border-color: var(--ok-border); background: var(--ok-soft); }
+    .tape-cell.kept .t-chr { color: var(--ok); }
+
+    .stack-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stack-well {
+      min-height: 146px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      padding: 10px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 5px;
+      align-items: stretch;
+    }
+    .stack-empty {
+      margin: auto;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .stack-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+    .stack-item.top {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+    .stack-item.match-pop {
+      border-color: var(--bad-border);
+      background: var(--bad-soft);
+      color: var(--bad);
+    }
+    .stack-item .s-tag {
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .stack-item.top .s-tag { color: var(--accent); border-color: var(--accent-border); }
+    .stack-item.match-pop .s-tag { color: var(--bad); border-color: var(--bad-border); }
+
+    .check-banner {
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+    }
+    .check-banner.hit { border-color: var(--bad-border); background: var(--bad-soft); color: var(--bad); font-weight: 600; }
+    .check-banner.push { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+
+    .decision-box {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .decision-box strong { color: var(--text); }
+
+    /* Trace Table */
+    .trace-wrap { max-height: 290px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+    table.trace { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 0.79rem; }
+    table.trace th {
+      position: sticky; top: 0; background: var(--surface-2); color: var(--muted);
+      text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 600;
+    }
+    table.trace td { padding: 7px 10px; border-bottom: 1px solid var(--border); color: var(--text-2); }
+    table.trace tbody tr { cursor: pointer; }
+    table.trace tbody tr:hover { background: var(--surface-2); }
+    table.trace tbody tr.active-row { background: var(--accent-soft); }
+
+    .tag {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .tag-push { background: var(--ok-soft); color: var(--ok); }
+    .tag-pop { background: var(--bad-soft); color: var(--bad); }
+    .tag-skip { background: var(--purple-soft); color: var(--purple); }
+    .tag-done { background: var(--accent-soft); color: var(--accent); }
+
+    /* Code */
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.65;
+    }
+    .kw { color: var(--kw); font-weight: 600; }
+    .fn { color: var(--fn); }
+    .cm { color: var(--cm); font-style: italic; }
+    .num { color: var(--num); }
+    .str { color: var(--str); }
+
+    .code-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+
+    .pitfall-list { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 0.92rem; }
+    .pitfall-list li { margin-bottom: 8px; }
+
+    /* Deep Dive & Glossary */
+    .lib-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .lib-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .lib-sig { font-family: var(--mono); font-size: 0.93rem; font-weight: 700; color: var(--accent); }
+    .lib-meta { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
+
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; }
+    .gloss-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gloss-card.flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .gloss-card h4 { margin: 0 0 6px; font-size: 0.94rem; font-weight: 700; color: var(--text); }
+    .gloss-card p { margin: 0; font-size: 0.86rem; color: var(--text-2); line-height: 1.5; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-top">
+      <div class="badge-row">
+        <span class="badge badge-num">LeetCode #3561</span>
+        <span class="badge badge-med">Medium</span>
+        <span class="badge badge-app">Single-Pass Stack (LIFO)</span>
+      </div>
+      <button class="mode-toggle" id="modeToggle" type="button" aria-label="Toggle color mode">
+        <span id="modeIcon">◐</span>
+        <span id="modeLabel">Dark mode</span>
+      </button>
+    </div>
+    <h1>Resulting String After Adjacent Removals</h1>
+    <p class="subtitle">Maintain the fully reduced prefix in a single LIFO stack so every newly exposed leftmost consecutive pair—including circular <code>'a' ↔ 'z'</code>—collapses in <code>O(1)</code> amortized time.</p>
+    <div class="header-links">
+      <a href="https://leetcode.com/problems/resulting-string-after-adjacent-removals/description/" target="_blank" rel="noopener">Problem on LeetCode ↗</a>
+      <span style="color:var(--muted);">Constraints: <code>1 ≤ s.length ≤ 10⁵</code> · lowercase <code>'a'–'z'</code> · circular alphabet</span>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tabs-nav" role="tablist" aria-label="Explanation Sections">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="walkthrough">
+      Walkthrough &amp; Simulator <span class="tab-pill">Core</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="stdlib">
+      Language &amp; Stdlib Deep Dive <span class="tab-pill">4</span>
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">
+      Concepts &amp; Glossary <span class="tab-pill">7</span>
+    </button>
+  </nav>
+
+  <!-- =======================================================================
+       TAB 1: WALKTHROUGH & SIMULATOR
+       ======================================================================= -->
+  <div class="tab-panel active" id="panel-walkthrough">
+
+    <!-- STEP 1: INTUITION -->
+    <section>
+      <h2><span class="step-num">1</span>Intuition — Why Naive Fails &amp; The Core "Aha!"</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Naive Approach: Repeated Leftmost Scan (TLE)</h3>
+          <p>Literally simulating the prompt means scanning from index <code>0</code> until you find the leftmost consecutive pair, deleting those 2 characters (shifting up to <code>n</code> elements left), and restarting from index <code>0</code>.</p>
+          <p style="margin-bottom:0;">On nested cascades like <code>"z" + "cb" * 50000 + "a"</code>, you perform ~<code>50,000</code> passes × ~<code>50,000</code> shifts ≈ <code>2.5 × 10⁹</code> operations → <strong>Time Limit Exceeded</strong>.</p>
+          <div class="fyi-box">
+            <span class="fyi-tag">FYI</span>
+            <span>Judges allow roughly <code>10⁷–10⁸</code> simple ops/sec in Python (<code>10⁸–10⁹</code> in C++). See <span class="term" data-term="ops-heuristic">ops/sec TLE heuristic</span>.</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Core "Aha!": The Reduced-Prefix Stack</h3>
+          <p>When a pair <code>(x, y)</code> is removed, the character to the left of <code>x</code> now touches the character to the right of <code>y</code>. That's the exact behavior of a <span class="term" data-term="lifo-stack">LIFO stack</span>!</p>
+          <p>Scan <code>s</code> once from left to right. Keep all surviving prefix characters on <code>stack</code>. For each incoming <code>c</code>, check if <code>stack[-1]</code> and <code>c</code> are consecutive in the <span class="term" data-term="circular-alphabet">circular alphabet</span>:</p>
+          <p style="margin-bottom:0;"><code>abs(ord(stack[-1]) - ord(c)) in (1, 25)</code> → <strong>pop</strong> <code>stack[-1]</code>; otherwise <strong>push</strong> <code>c</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: VISUAL CONCEPT BREAKDOWN -->
+    <section>
+      <h2><span class="step-num">2</span>Visual Concept Breakdown &amp; Approach Comparison</h2>
+
+      <div class="formula-box">
+        <strong>Circular Consecutive Check:</strong><br/>
+        <code>is_consecutive(a, b) &lt;=&gt; abs(ord(a) - ord(b)) in (1, 25)</code><br/>
+        <span style="color:var(--muted);">
+          • Normal neighbors (<code>'a'↔'b'</code>, <code>'d'↔'c'</code>): <code>|ord(a) - ord(b)| == 1</code><br/>
+          • Circular wrap-around (<code>'a'↔'z'</code>): <code>|97 - 122| == 25</code> &nbsp;|&nbsp; Same letter (<code>'c'↔'c'</code>): <code>0</code> (NOT consecutive!)
+        </span>
+      </div>
+
+      <div class="concept-grid">
+        <!-- Circular Alphabet Ring SVG -->
+        <div class="svg-box">
+          <svg viewBox="0 0 340 245" aria-label="Circular alphabet adjacency wheel showing wrap-around between a and z">
+            <text x="170" y="18" text-anchor="middle" fill="var(--text)" font-family="var(--sans)" font-size="12" font-weight="700">Circular Alphabet Ring ('a' .. 'z')</text>
+            <circle cx="170" cy="126" r="78" fill="none" stroke="var(--border-strong)" stroke-width="2" stroke-dasharray="4 4"/>
+
+            <!-- Highlighted arcs -->
+            <path d="M 170 48 A 78 78 0 0 1 206 57" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round"/>
+            <path d="M 134 57 A 78 78 0 0 1 170 48" fill="none" stroke="var(--amber)" stroke-width="4" stroke-linecap="round"/>
+
+            <!-- Nodes around ring -->
+            <!-- 'z' top-left -->
+            <circle cx="131" cy="58" r="16" fill="var(--amber-soft)" stroke="var(--amber)" stroke-width="2"/>
+            <text x="131" y="62" text-anchor="middle" fill="var(--amber)" font-family="var(--mono)" font-size="13" font-weight="700">z</text>
+            <text x="103" y="42" text-anchor="end" fill="var(--muted)" font-family="var(--mono)" font-size="10">122</text>
+
+            <!-- 'a' top -->
+            <circle cx="170" cy="48" r="16" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+            <text x="170" y="52" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="13" font-weight="700">a</text>
+            <text x="170" y="27" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="10">97</text>
+
+            <!-- 'b' top-right -->
+            <circle cx="209" cy="58" r="16" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2"/>
+            <text x="209" y="62" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="13" font-weight="700">b</text>
+            <text x="237" y="42" text-anchor="start" fill="var(--muted)" font-family="var(--mono)" font-size="10">98</text>
+
+            <!-- 'c' right -->
+            <circle cx="240" cy="92" r="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="240" y="96" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="600">c</text>
+
+            <!-- 'd' lower-right -->
+            <circle cx="247" cy="134" r="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="247" y="138" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="600">d</text>
+
+            <!-- 'y' left -->
+            <circle cx="100" cy="92" r="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="100" y="96" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="600">y</text>
+
+            <!-- 'x' lower-left -->
+            <circle cx="93" cy="134" r="14" fill="var(--surface)" stroke="var(--border-strong)" stroke-width="1.5"/>
+            <text x="93" y="138" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="12" font-weight="600">x</text>
+
+            <!-- Bottom ellipsis -->
+            <text x="170" y="209" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="13" font-weight="700">... m, n, o ...</text>
+
+            <!-- Center callout -->
+            <rect x="114" y="102" width="112" height="58" rx="6" fill="var(--surface)" stroke="var(--border)"/>
+            <text x="170" y="121" text-anchor="middle" fill="var(--amber)" font-family="var(--mono)" font-size="10.5" font-weight="700">|a - z| = 25</text>
+            <text x="170" y="137" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="10.5" font-weight="700">|a - b| = 1</text>
+            <text x="170" y="152" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="9.5">both consecutive!</text>
+          </svg>
+        </div>
+
+        <!-- Comparison: Your Lookahead vs Optimal Stack -->
+        <div class="card">
+          <h3 style="margin-top:0;">Your Lookahead Solution vs. Optimal Stack</h3>
+          <p style="font-size:0.87rem;">Your lookahead solution is <strong>100% mathematically equivalent</strong> to the optimal single-pass stack! Whenever it hits the second <code>if</code> (<code>sOrd[idx]</code> matches <code>sOrd[idx + 1]</code>) and skips with <code>idx += 2</code>, the standard stack pushes <code>s[idx]</code> and immediately pops it on the very next iteration (<code>idx + 1</code>).</p>
+          <table class="compare-table">
+            <thead>
+              <tr><th>Aspect</th><th>Your Lookahead</th><th>Optimal Stack</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Adjacency branches</strong></td>
+                <td>2 checks (<code>res[-1]</code> &amp; <code>idx+1</code>)</td>
+                <td><strong>1 check</strong> (<code>stack[-1]</code> only)</td>
+              </tr>
+              <tr>
+                <td><strong>Extra ordinal list</strong></td>
+                <td>Precomputes <code>sOrd</code> (<code>O(n)</code> ints) + <code>chr()</code> loop</td>
+                <td>Stores <code>str</code> chars directly; calls <code>"".join(stack)</code></td>
+              </tr>
+              <tr>
+                <td><strong>Complexity</strong></td>
+                <td><code>O(n)</code> time · <code>O(n)</code> space</td>
+                <td><code>O(n)</code> time · <code>O(n)</code> space (lower constant factor)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout green" style="margin-bottom:0;">
+        <strong class="title">Correctness Proof — Why Stack Always Removes the Leftmost Pair</strong>
+        By <span class="term" data-term="loop-invariant">loop invariant</span>, before processing <code>s[i]</code>, <code>stack</code> holds the completely reduced prefix of <code>s[0..i-1]</code> and contains <em>zero</em> consecutive pairs. Therefore, the only possible consecutive pair in <code>stack + [s[i]]</code> is <code>(stack[-1], s[i])</code>, which is automatically the <strong>leftmost</strong> pair in the remaining string! Popping <code>stack[-1]</code> yields a prefix of a reduced string, which still has zero consecutive pairs—preserving the invariant.
+      </div>
+    </section>
+
+    <!-- STEP 3: INTERACTIVE SIMULATOR -->
+    <section>
+      <h2><span class="step-num">3</span>Interactive Step-by-Step Simulator</h2>
+
+      <div class="presets" id="presetBar">
+        <button class="ctrl preset-active" data-s="zbcay">Cascade + Wrap (<code>"zbcay"</code>)</button>
+        <button class="ctrl" data-s="abc">Ex 1 (<code>"abc"</code>)</button>
+        <button class="ctrl" data-s="adcb">Ex 2 (<code>"adcb"</code>)</button>
+        <button class="ctrl" data-s="zadb">Ex 3 (<code>"zadb"</code>)</button>
+        <button class="ctrl" data-s="zaby">Leftmost Trap (<code>"zaby"</code>)</button>
+        <button class="ctrl" data-s="abccba">Duplicate <code>'cc'</code> (<code>"abccba"</code>)</button>
+        <button class="ctrl" data-s="zcbcbcbcba">Stress Cascade (10 chars)</button>
+      </div>
+
+      <div class="sim-toolbar">
+        <div class="field">
+          <label for="inString">Input string s (1–40 lowercase letters 'a'–'z')</label>
+          <input id="inString" type="text" value="zbcay" maxlength="40" spellcheck="false" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.74rem;color:var(--muted);margin-bottom:4px;font-family:var(--mono);">Algorithm Mode</label>
+          <div class="mode-switch" role="group" aria-label="Algorithm Mode">
+            <button class="mode-pill-btn active" id="algoOptBtn" type="button">Optimal Stack</button>
+            <button class="mode-pill-btn" id="algoLookBtn" type="button">Your Lookahead</button>
+          </div>
+        </div>
+        <button class="ctrl primary" id="applyBtn" type="button">Run</button>
+      </div>
+      <div class="input-err" id="inputErr"></div>
+
+      <div class="controls-bar">
+        <div class="btn-group">
+          <button class="ctrl" id="resetBtn" type="button">⟲ Reset</button>
+          <button class="ctrl" id="prevBtn" type="button">← Prev</button>
+          <button class="ctrl primary" id="nextBtn" type="button">Next →</button>
+          <button class="ctrl" id="playBtn" type="button">▶ Auto Play</button>
+          <button class="ctrl" id="endBtn" type="button">Final Step ⇥</button>
+        </div>
+        <div class="step-indicator" id="stepCounter">Step 0 / 0</div>
+      </div>
+
+      <div class="state-panel">
+        <div class="metrics-row">
+          <div class="metric"><div class="label">Pointer idx</div><div class="val c-accent" id="mIdx">—</div></div>
+          <div class="metric"><div class="label">Current char</div><div class="val c-purple" id="mCur">—</div></div>
+          <div class="metric"><div class="label">Stack Top</div><div class="val c-amber" id="mTop">—</div></div>
+          <div class="metric"><div class="label">|ord Diff|</div><div class="val" id="mDiff">—</div></div>
+          <div class="metric"><div class="label">Stack String</div><div class="val c-ok" id="mStack">""</div></div>
+        </div>
+
+        <div class="viz-grid">
+          <div class="viz-card">
+            <div class="viz-head">
+              <strong>Input String Scanner</strong>
+              <span>blue = <code>idx</code> · red = removed · green = on stack</span>
+            </div>
+            <div class="tape-strip" id="tapeStrip"></div>
+          </div>
+
+          <div class="viz-card">
+            <div class="viz-head">
+              <strong>LIFO Stack State</strong>
+              <span id="stackSizeLabel">size: 0</span>
+            </div>
+            <div class="stack-stage">
+              <div class="check-banner" id="checkBanner">Ready to scan from index 0.</div>
+              <div class="stack-well" id="stackWell">
+                <div class="stack-empty">[ empty stack ]</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="decision-box" id="decisionBox"></div>
+      </div>
+
+      <h3>Iteration Trace (Click Any Row to Jump)</h3>
+      <div class="trace-wrap">
+        <table class="trace">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>idx</th>
+              <th>Char(s)</th>
+              <th>Compare</th>
+              <th>Action</th>
+              <th>Stack After</th>
+            </tr>
+          </thead>
+          <tbody id="traceBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- STEP 4: CODE, PITFALLS & COMPLEXITY -->
+    <section>
+      <h2><span class="step-num">4</span>Annotated Python Solutions, Pitfalls &amp; Complexity</h2>
+
+      <div class="code-tabs">
+        <button class="ctrl preset-active" id="codeOptTab" type="button">Optimal Stack (Recommended)</button>
+        <button class="ctrl" id="codeLookTab" type="button">Your Lookahead + sOrd</button>
+      </div>
+
+      <div id="codeOptPane">
+<pre><code><span class="kw">class</span> <span class="fn">Solution</span>:
+    <span class="kw">def</span> <span class="fn">resultingString</span>(self, s: <span class="fn">str</span>) -&gt; <span class="fn">str</span>:
+        stack: <span class="fn">list</span>[<span class="fn">str</span>] = []
+        <span class="kw">for</span> c <span class="kw">in</span> s:
+            <span class="cm"># Adjacent in circular 'a'..'z' iff ASCII diff is 1 or 25 ('a' &lt;-&gt; 'z')</span>
+            <span class="kw">if</span> stack <span class="kw">and</span> <span class="fn">abs</span>(<span class="fn">ord</span>(stack[-<span class="num">1</span>]) - <span class="fn">ord</span>(c)) <span class="kw">in</span> (<span class="num">1</span>, <span class="num">25</span>):
+                stack.<span class="fn">pop</span>()  <span class="cm"># Remove the leftmost consecutive pair (stack[-1], c)</span>
+            <span class="kw">else</span>:
+                stack.<span class="fn">append</span>(c)
+        <span class="kw">return</span> <span class="str">""</span>.<span class="fn">join</span>(stack)</code></pre>
+      </div>
+
+      <div id="codeLookPane" style="display:none;">
+<pre><code><span class="kw">class</span> <span class="fn">SolutionLookahead</span>:
+    <span class="kw">def</span> <span class="fn">resultingString</span>(self, s: <span class="fn">str</span>) -&gt; <span class="fn">str</span>:
+        <span class="kw">def</span> <span class="fn">is_adj</span>(c1: <span class="fn">int</span>, c2: <span class="fn">int</span>) -&gt; <span class="fn">bool</span>:
+            <span class="kw">return</span> <span class="fn">abs</span>(c1 - c2) == <span class="num">1</span> <span class="kw">or</span> <span class="fn">abs</span>(c1 - c2) - <span class="num">25</span> == <span class="num">0</span>
+
+        idx = <span class="num">0</span>
+        sOrd = [<span class="fn">ord</span>(c) <span class="kw">for</span> c <span class="kw">in</span> s]  <span class="cm"># Precomputed O(n) ordinal list</span>
+        res: <span class="fn">list</span>[<span class="fn">int</span>] = []
+
+        <span class="kw">while</span> idx &lt; <span class="fn">len</span>(s):
+            <span class="kw">if</span> <span class="fn">len</span>(res) <span class="kw">and</span> <span class="fn">is_adj</span>(res[-<span class="num">1</span>], sOrd[idx]):
+                res.<span class="fn">pop</span>()
+                idx += <span class="num">1</span>
+                <span class="kw">continue</span>
+
+            <span class="cm"># Shortcut for pushing sOrd[idx] and immediately popping it at idx + 1</span>
+            <span class="kw">if</span> idx &lt; <span class="fn">len</span>(s) - <span class="num">1</span> <span class="kw">and</span> <span class="fn">is_adj</span>(sOrd[idx], sOrd[idx + <span class="num">1</span>]):
+                idx += <span class="num">2</span>
+                <span class="kw">continue</span>
+
+            res.<span class="fn">append</span>(sOrd[idx])
+            idx += <span class="num">1</span>
+
+        <span class="kw">return</span> <span class="str">""</span>.<span class="fn">join</span>(<span class="fn">chr</span>(val) <span class="kw">for</span> val <span class="kw">in</span> res)</code></pre>
+      </div>
+
+      <h3>Watch Out / Common Pitfalls</h3>
+      <ul class="pitfall-list">
+        <li><strong>Missing the circular wrap-around (<code>25</code>):</strong> Checking only <code>abs(a - b) == 1</code> fails on <code>"za"</code> and <code>"az"</code>. Because <code>ord('z') - ord('a') = 122 - 97 = 25</code>, checking <code>in (1, 25)</code> handles wrap-around cleanly.</li>
+        <li><strong>Deleting identical characters:</strong> Pairs like <code>"cc"</code> have difference <code>0</code>, NOT <code>1</code> or <code>25</code>. For <code>"abccba"</code>, removing <code>"ab"</code> gives <code>"ccba"</code>, then <code>"cb"</code> is removed, leaving <code>"ca"</code>.</li>
+        <li><strong>In-place string splicing (<code>O(n²)</code> TLE):</strong> Repeatedly building slices like <code>s[:i] + s[i+2:]</code> copies up to <code>n</code> characters per removal and times out when <code>n = 10⁵</code>.</li>
+        <li><strong>Leftmost order matters:</strong> In <code>"zaby"</code>, removing <code>"za"</code> first leaves <code>"by"</code> (done), whereas removing <code>"ab"</code> first would wrongly leave <code>"zy"</code> → <code>""</code>. A left-to-right stack always respects leftmost priority.</li>
+      </ul>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h3>Time Complexity: <code>O(n)</code></h3>
+          <p style="margin-bottom:0;">Each of the <code>n</code> characters in <code>s</code> is pushed onto <code>stack</code> <strong>at most once</strong> and popped <strong>at most once</strong> (<span class="term" data-term="amortized-o1">amortized O(1)</span> per character). The final <code>"".join(stack)</code> also runs in linear <code>O(n)</code> time.</p>
+        </div>
+        <div class="card">
+          <h3>Space Complexity: <code>O(n)</code></h3>
+          <p style="margin-bottom:0;">In the worst case (e.g., <code>"aceg..."</code> with zero removals), <code>stack</code> stores all <code>n</code> characters. The optimal solution avoids allocating the extra <code>sOrd</code> integer list used in the lookahead version.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- =======================================================================
+       TAB 2: LANGUAGE & STDLIB DEEP DIVE
+       ======================================================================= -->
+  <div class="tab-panel" id="panel-stdlib">
+    <section>
+      <h2>Python Primitives &amp; Standard Library Deep Dive</h2>
+      <p>Both solutions rely solely on Python built-in primitives—no external imports are needed. Understanding their exact memory and time behavior explains why the optimal stack implementation is both cleaner and faster.</p>
+
+      <div class="lib-card">
+        <div class="lib-head">
+          <span class="lib-sig">ord(c) &amp; chr(code)</span>
+          <span class="lib-meta">Built-in · O(1) time · O(1) space</span>
+        </div>
+        <p><strong>What it does:</strong> <code>ord(c)</code> returns the integer Unicode code point of a 1-character string (<code>'a' → 97</code>, <code>'z' → 122</code>); <code>chr(i)</code> converts an integer back to a 1-character string.</p>
+        <p style="margin-bottom:0;"><strong>Why it matters here:</strong> Because lowercase ASCII letters <code>'a'..'z'</code> occupy contiguous code points <code>97..122</code>, circular alphabet distance reduces to <code>abs(ord(a) - ord(b)) in (1, 25)</code>. Calling <code>ord()</code> on demand avoids allocating a separate <code>O(n)</code> list of integers and converting back with <code>chr()</code>.</p>
+      </div>
+
+      <div class="lib-card">
+        <div class="lib-head">
+          <span class="lib-sig">list.append(x) &amp; list.pop()</span>
+          <span class="lib-meta">Built-in · Amortized O(1) end operations</span>
+        </div>
+        <p><strong>What it does:</strong> Python's <code>list</code> is backed by a contiguous dynamic array. Appending to or popping from the <em>right end</em> (<code>stack[-1]</code>) modifies the length in <code>O(1)</code> amortized time.</p>
+        <p style="margin-bottom:0;"><strong>Pitfall avoided:</strong> Never use <code>list.pop(i)</code> or <code>del chars[i:i+2]</code> in the middle of a list inside a loop—shifting elements to fill the gap takes <code>O(n)</code> per deletion, degrading the whole algorithm to <code>O(n²)</code>.</p>
+      </div>
+
+      <div class="lib-card">
+        <div class="lib-head">
+          <span class="lib-sig">"".join(stack)</span>
+          <span class="lib-meta">Built-in str method · O(n) single allocation</span>
+        </div>
+        <p><strong>What it does:</strong> Pre-computes the exact total byte length of all strings in <code>stack</code>, allocates one output <code>str</code> buffer, and copies every character once.</p>
+        <p style="margin-bottom:0;"><strong>Why not <code>res += c</code>?</strong> Strings in Python are immutable. Concatenating inside a loop or slicing on every pop forces repeated buffer allocations. Collecting surviving characters in a <code>list</code> and calling <code>"".join(stack)</code> once at the end guarantees linear <code>O(n)</code> construction.</p>
+      </div>
+
+      <div class="lib-card" style="margin-bottom:0;">
+        <div class="lib-head">
+          <span class="lib-sig">diff in (1, 25)</span>
+          <span class="lib-meta">Tuple literal membership · O(1) constant check</span>
+        </div>
+        <p style="margin-bottom:0;"><strong>What it does:</strong> Tests whether <code>diff</code> equals <code>1</code> or <code>25</code> against a constant 2-element tuple stored in the function's <code>co_consts</code> table. Compared to <code>diff == 1 or diff - 25 == 0</code>, it computes <code>abs(...)</code> only once and expresses both adjacency rules in one readable check.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- =======================================================================
+       TAB 3: CONCEPTS & GLOSSARY
+       ======================================================================= -->
+  <div class="tab-panel" id="panel-glossary">
+    <section>
+      <h2>Algorithmic &amp; Competitive Programming Glossary</h2>
+      <p>Reference definitions for every technical concept referenced in the walkthrough. Click any dashed term in Tab 1 for a quick inline preview.</p>
+
+      <div class="glossary-grid">
+        <div class="gloss-card" id="gloss-lifo-stack">
+          <h4>LIFO Stack (Last-In, First-Out)</h4>
+          <p>A linear data structure where additions (<code>push</code> / <code>append</code>) and removals (<code>pop</code>) happen exclusively at the top. Ideal for adjacent-cancellation problems because removing the top exposes the most recent surviving character to its left.</p>
+        </div>
+
+        <div class="gloss-card" id="gloss-loop-invariant">
+          <h4>Loop / Inductive Invariant</h4>
+          <p>A property that holds true before and after every iteration of a loop. Here, the invariant is that <code>stack</code> never contains two adjacent consecutive letters—proving that <code>(stack[-1], s[i])</code> is always the leftmost valid pair.</p>
+        </div>
+
+        <div class="gloss-card" id="gloss-circular-alphabet">
+          <h4>Circular Alphabet</h4>
+          <p>Treating <code>'a'</code> through <code>'z'</code> as a 26-letter ring so <code>'z'</code> wraps back to <code>'a'</code>. Two characters are circularly consecutive iff their code-point difference is <code>1</code> (adjacent in <code>a..z</code>) or <code>25</code> (<code>'a'</code> and <code>'z'</code>).</p>
+        </div>
+
+        <div class="gloss-card" id="gloss-amortized-o1">
+          <h4>Amortized O(1) Analysis</h4>
+          <p>Even though a single step might look like it triggers a chain of pops over time, each character in <code>s</code> can be pushed at most once and popped at most once across the entire run. Total work across <code>n</code> steps is bounded by <code>2n = O(n)</code>.</p>
+        </div>
+
+        <div class="gloss-card" id="gloss-leftmost-reduction">
+          <h4>Leftmost-Pair Priority</h4>
+          <p>The problem specifies always removing the leftmost consecutive pair. While some strings (like <code>"zaby"</code>) yield different outcomes if you remove <code>"ab"</code> before <code>"za"</code>, scanning left-to-right with a stack always resolves the leftmost pair first.</p>
+        </div>
+
+        <div class="gloss-card" id="gloss-lookahead">
+          <h4>Lookahead Shortcut</h4>
+          <p>Checking <code>(s[idx], s[idx+1])</code> directly and advancing <code>idx += 2</code> skips pushing and immediately popping <code>s[idx]</code>. It produces the exact same result as a pure stack, at the cost of an extra boundary check.</p>
+        </div>
+
+        <div class="gloss-card" id="gloss-ops-heuristic">
+          <h4>Ops/Sec TLE Heuristic</h4>
+          <p>Standard online judges allot ~1–2 seconds per test case (~<code>10⁷–10⁸</code> basic operations in Python). For <code>n = 10⁵</code>, an <code>O(n²)</code> solution (~<code>10¹⁰</code> ops) times out, whereas an <code>O(n)</code> stack (~<code>10⁵</code> ops) finishes in milliseconds.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+</div>
+
+<!-- FLOATING POPOVER FOR INLINE TERMS -->
+<div class="popover" id="termPopover" role="dialog" aria-modal="false">
+  <div class="popover-header">
+    <span class="popover-title" id="popTitle">Term</span>
+    <button class="popover-close" id="popClose" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="popover-body" id="popBody"></div>
+  <button class="popover-link" id="popJump" type="button">View in Glossary →</button>
+</div>
+
+<script>
+  /* =========================================================================
+     THEME TOGGLE
+     ========================================================================= */
+  const rootEl = document.documentElement;
+  const modeToggle = document.getElementById("modeToggle");
+  const modeLabel = document.getElementById("modeLabel");
+
+  function syncModeButton() {
+    const isDark = rootEl.getAttribute("data-mode") === "dark";
+    modeLabel.textContent = isDark ? "Light mode" : "Dark mode";
+  }
+  syncModeButton();
+
+  modeToggle.addEventListener("click", () => {
+    const next = rootEl.getAttribute("data-mode") === "dark" ? "light" : "dark";
+    rootEl.setAttribute("data-mode", next);
+    localStorage.setItem("lc-theme-mode", next);
+    syncModeButton();
+  });
+
+  /* =========================================================================
+     TABS + CODE TABS
+     ========================================================================= */
+  const tabBtns = document.querySelectorAll(".tab-btn");
+  const tabPanels = document.querySelectorAll(".tab-panel");
+
+  function switchTab(tabId) {
+    tabBtns.forEach(b => {
+      const active = b.dataset.tab === tabId;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    tabPanels.forEach(p => p.classList.toggle("active", p.id === `panel-${tabId}`));
+  }
+
+  tabBtns.forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+  const codeOptTab = document.getElementById("codeOptTab");
+  const codeLookTab = document.getElementById("codeLookTab");
+  const codeOptPane = document.getElementById("codeOptPane");
+  const codeLookPane = document.getElementById("codeLookPane");
+
+  codeOptTab.addEventListener("click", () => {
+    codeOptTab.classList.add("preset-active");
+    codeLookTab.classList.remove("preset-active");
+    codeOptPane.style.display = "block";
+    codeLookPane.style.display = "none";
+  });
+  codeLookTab.addEventListener("click", () => {
+    codeLookTab.classList.add("preset-active");
+    codeOptTab.classList.remove("preset-active");
+    codeLookPane.style.display = "block";
+    codeOptPane.style.display = "none";
+  });
+
+  /* =========================================================================
+     INLINE GLOSSARY POPOVER
+     ========================================================================= */
+  const GLOSSARY = {
+    "lifo-stack": {
+      title: "LIFO Stack (Last-In, First-Out)",
+      body: "A stack removes the most recently added item first. Because canceling an adjacent pair brings the character before it next to the character after it, stack[-1] is always the exact left neighbor waiting to be checked.",
+      card: "gloss-lifo-stack"
+    },
+    "loop-invariant": {
+      title: "Loop / Inductive Invariant",
+      body: "At every step, stack stores the completely reduced prefix of s[0..i-1] with zero internal consecutive pairs. Thus any match with s[i] must happen at (stack[-1], s[i]).",
+      card: "gloss-loop-invariant"
+    },
+    "circular-alphabet": {
+      title: "Circular Alphabet ('a' ↔ 'z')",
+      body: "Letters 'a'..'z' wrap around so 'a' (97) and 'z' (122) are also consecutive. Two chars are consecutive iff |ord(a) - ord(b)| is 1 or 25.",
+      card: "gloss-circular-alphabet"
+    },
+    "amortized-o1": {
+      title: "Amortized O(1) Work",
+      body: "Each character can be appended once and popped at most once across the whole scan, so total stack operations never exceed 2n (linear time).",
+      card: "gloss-amortized-o1"
+    },
+    "ops-heuristic": {
+      title: "Ops/Sec TLE Heuristic",
+      body: "Python handles ~10⁷–10⁸ basic operations per second. With n = 10⁵, an O(n²) scan-and-delete loop (~10¹⁰ ops) hits TLE, while an O(n) stack (~10⁵ ops) passes easily.",
+      card: "gloss-ops-heuristic"
+    }
+  };
+
+  const popover = document.getElementById("termPopover");
+  const popTitle = document.getElementById("popTitle");
+  const popBody = document.getElementById("popBody");
+  const popClose = document.getElementById("popClose");
+  const popJump = document.getElementById("popJump");
+  let activeTermEl = null;
+  let activeTermKey = null;
+
+  function closePopover() {
+    popover.classList.remove("show");
+    if (activeTermEl) activeTermEl.classList.remove("open");
+    activeTermEl = null;
+  }
+
+  document.querySelectorAll(".term").forEach(el => {
+    el.addEventListener("click", e => {
+      e.stopPropagation();
+      const key = el.dataset.term;
+      const info = GLOSSARY[key];
+      if (!info) return;
+
+      if (activeTermEl === el && popover.classList.contains("show")) {
+        closePopover();
+        return;
+      }
+
+      if (activeTermEl) activeTermEl.classList.remove("open");
+      activeTermEl = el;
+      activeTermKey = key;
+      el.classList.add("open");
+
+      popTitle.textContent = info.title;
+      popBody.textContent = info.body;
+      popover.classList.add("show");
+
+      const rect = el.getBoundingClientRect();
+      const popW = Math.min(350, window.innerWidth - 24);
+      let left = Math.min(Math.max(12, rect.left), window.innerWidth - popW - 12);
+      let top = rect.bottom + 8;
+      if (top + 170 > window.innerHeight) top = Math.max(12, rect.top - 160);
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    });
+  });
+
+  popClose.addEventListener("click", closePopover);
+  document.addEventListener("click", e => {
+    if (!popover.contains(e.target) && !e.target.classList.contains("term")) closePopover();
+  });
+
+  popJump.addEventListener("click", () => {
+    const info = GLOSSARY[activeTermKey];
+    closePopover();
+    if (!info) return;
+    switchTab("glossary");
+    const card = document.getElementById(info.card);
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.add("flash");
+      setTimeout(() => card.classList.remove("flash"), 1400);
+    }
+  });
+
+  /* =========================================================================
+     SIMULATOR ENGINE (BOTH OPTIMAL STACK & LOOKAHEAD + sOrd)
+     ========================================================================= */
+  function isAdj(c1, c2) {
+    const diff = Math.abs(c1.charCodeAt(0) - c2.charCodeAt(0));
+    return diff === 1 || diff === 25;
+  }
+
+  function ordDiff(c1, c2) {
+    return Math.abs(c1.charCodeAt(0) - c2.charCodeAt(0));
+  }
+
+  function buildSteps(s, algoMode) {
+    const n = s.length;
+    const steps = [];
+    // Track state of each index in input tape: "pending" | "kept" | "removed"
+    const status = new Array(n).fill("pending");
+    // Stack holds objects { ch, idx }
+    const stack = [];
+
+    if (algoMode === "optimal") {
+      for (let i = 0; i < n; i++) {
+        const c = s[i];
+        const top = stack.length ? stack[stack.length - 1] : null;
+        const diff = top ? ordDiff(top.ch, c) : null;
+        const match = top !== null && (diff === 1 || diff === 25);
+
+        if (match) {
+          const popped = stack.pop();
+          status[popped.idx] = "removed";
+          status[i] = "removed";
+          const wrapNote = diff === 25 ? " (circular 'a'↔'z' wrap-around!)" : "";
+          steps.push({
+            stepNum: steps.length + 1,
+            idx: i,
+            lookIdx: null,
+            curLabel: `'${c}'`,
+            topChar: popped.ch,
+            diff,
+            action: "pop",
+            actionLabel: "POP",
+            compareText: `'${popped.ch}' vs '${c}' (|${diff}|)`,
+            stackAfter: stack.map(x => ({ ...x })),
+            statusSnapshot: [...status],
+            matchBanner: {
+              kind: "hit",
+              text: `MATCH: |ord('${popped.ch}') - ord('${c}')| = ${diff}${wrapNote} → pop '${popped.ch}'`
+            },
+            explanation: `At idx=${i} ('${c}'), stack top '${popped.ch}' (from idx=${popped.idx}) has ASCII diff ${diff}${wrapNote}. Pop '${popped.ch}' and discard '${c}'.`
+          });
+        } else {
+          stack.push({ ch: c, idx: i });
+          status[i] = "kept";
+          const cmpTxt = top ? `'${top.ch}' vs '${c}' (|${diff}|)` : "stack empty";
+          const bannerTxt = top
+            ? `NO MATCH: |ord('${top.ch}') - ord('${c}')| = ${diff} ∉ {1, 25} → push '${c}'`
+            : `Stack empty → push '${c}'`;
+          steps.push({
+            stepNum: steps.length + 1,
+            idx: i,
+            lookIdx: null,
+            curLabel: `'${c}'`,
+            topChar: top ? top.ch : null,
+            diff,
+            action: "push",
+            actionLabel: "PUSH",
+            compareText: cmpTxt,
+            stackAfter: stack.map(x => ({ ...x })),
+            statusSnapshot: [...status],
+            matchBanner: { kind: "push", text: bannerTxt },
+            explanation: top
+              ? `At idx=${i} ('${c}'), stack top '${top.ch}' has diff ${diff} (not 1 or 25). Push '${c}' onto stack.`
+              : `At idx=${i} ('${c}'), stack is empty. Push '${c}' onto stack.`
+          });
+        }
+      }
+    } else {
+      // User's Lookahead + sOrd approach
+      let idx = 0;
+      while (idx < n) {
+        const c = s[idx];
+        const top = stack.length ? stack[stack.length - 1] : null;
+        const topDiff = top ? ordDiff(top.ch, c) : null;
+
+        if (top && (topDiff === 1 || topDiff === 25)) {
+          const popped = stack.pop();
+          status[popped.idx] = "removed";
+          status[idx] = "removed";
+          const wrapNote = topDiff === 25 ? " (circular wrap-around!)" : "";
+          steps.push({
+            stepNum: steps.length + 1,
+            idx,
+            lookIdx: null,
+            curLabel: `'${c}'`,
+            topChar: popped.ch,
+            diff: topDiff,
+            action: "pop",
+            actionLabel: "POP",
+            compareText: `res[-1]='${popped.ch}' vs '${c}' (|${topDiff}|)`,
+            stackAfter: stack.map(x => ({ ...x })),
+            statusSnapshot: [...status],
+            matchBanner: {
+              kind: "hit",
+              text: `Branch 1: |${popped.ch.charCodeAt(0)} - ${c.charCodeAt(0)}| = ${topDiff}${wrapNote} → res.pop(), idx += 1`
+            },
+            explanation: `Branch 1 matches res[-1] ('${popped.ch}') with sOrd[${idx}] ('${c}', diff ${topDiff}). Pop '${popped.ch}' and advance idx to ${idx + 1}.`
+          });
+          idx += 1;
+          continue;
+        }
+
+        if (idx < n - 1) {
+          const nxt = s[idx + 1];
+          const nxtDiff = ordDiff(c, nxt);
+          if (nxtDiff === 1 || nxtDiff === 25) {
+            status[idx] = "removed";
+            status[idx + 1] = "removed";
+            const wrapNote = nxtDiff === 25 ? " (circular wrap-around!)" : "";
+            steps.push({
+              stepNum: steps.length + 1,
+              idx,
+              lookIdx: idx + 1,
+              curLabel: `'${c}${nxt}'`,
+              topChar: top ? top.ch : null,
+              diff: nxtDiff,
+              action: "skip",
+              actionLabel: "SKIP +2",
+              compareText: `s[${idx}]='${c}' vs s[${idx + 1}]='${nxt}' (|${nxtDiff}|)`,
+              stackAfter: stack.map(x => ({ ...x })),
+              statusSnapshot: [...status],
+              matchBanner: {
+                kind: "hit",
+                text: `Branch 2 (Lookahead): |${c.charCodeAt(0)} - ${nxt.charCodeAt(0)}| = ${nxtDiff}${wrapNote} → idx += 2`
+              },
+              explanation: `Branch 2 lookahead sees sOrd[${idx}] ('${c}') and sOrd[${idx + 1}] ('${nxt}') have diff ${nxtDiff}${wrapNote}. Skip both with idx += 2 (same net effect as push '${c}' then pop).`
+            });
+            idx += 2;
+            continue;
+          }
+        }
+
+        stack.push({ ch: c, idx });
+        status[idx] = "kept";
+        const cmpTxt = top ? `res[-1]='${top.ch}' (|${topDiff}|)` : "res empty";
+        steps.push({
+          stepNum: steps.length + 1,
+          idx,
+          lookIdx: null,
+          curLabel: `'${c}'`,
+          topChar: top ? top.ch : null,
+          diff: topDiff,
+          action: "push",
+          actionLabel: "PUSH",
+          compareText: cmpTxt,
+          stackAfter: stack.map(x => ({ ...x })),
+          statusSnapshot: [...status],
+          matchBanner: {
+            kind: "push",
+            text: top
+              ? `Branch 3: no match with '${top.ch}' (|${topDiff}|) or next char → res.append('${c}')`
+              : `Branch 3: res empty & no lookahead match → res.append('${c}')`
+          },
+          explanation: `Neither res[-1] nor lookahead matched '${c}'. Append ord('${c}') = ${c.charCodeAt(0)} to res and advance idx to ${idx + 1}.`
+        });
+        idx += 1;
+      }
+    }
+
+    const resultStr = stack.map(x => x.ch).join("");
+    steps.push({
+      stepNum: steps.length + 1,
+      idx: n,
+      lookIdx: null,
+      curLabel: "EOF",
+      topChar: stack.length ? stack[stack.length - 1].ch : null,
+      diff: null,
+      action: "done",
+      actionLabel: "DONE",
+      compareText: "end of string",
+      stackAfter: stack.map(x => ({ ...x })),
+      statusSnapshot: [...status],
+      matchBanner: {
+        kind: "push",
+        text: `Finished! Final result = "${resultStr}"`
+      },
+      explanation: `Scan complete. Joining the remaining ${stack.length} character(s) on the stack yields "${resultStr}".`
+    });
+
+    return { steps, resultStr };
+  }
+
+  // Simulator DOM refs
+  const inString = document.getElementById("inString");
+  const applyBtn = document.getElementById("applyBtn");
+  const inputErr = document.getElementById("inputErr");
+  const presetBtns = document.querySelectorAll("#presetBar button");
+  const algoOptBtn = document.getElementById("algoOptBtn");
+  const algoLookBtn = document.getElementById("algoLookBtn");
+
+  const resetBtn = document.getElementById("resetBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const playBtn = document.getElementById("playBtn");
+  const endBtn = document.getElementById("endBtn");
+  const stepCounter = document.getElementById("stepCounter");
+
+  const mIdx = document.getElementById("mIdx");
+  const mCur = document.getElementById("mCur");
+  const mTop = document.getElementById("mTop");
+  const mDiff = document.getElementById("mDiff");
+  const mStack = document.getElementById("mStack");
+
+  const tapeStrip = document.getElementById("tapeStrip");
+  const stackWell = document.getElementById("stackWell");
+  const stackSizeLabel = document.getElementById("stackSizeLabel");
+  const checkBanner = document.getElementById("checkBanner");
+  const decisionBox = document.getElementById("decisionBox");
+  const traceBody = document.getElementById("traceBody");
+
+  let simState = {
+    s: "zbcay",
+    algo: "optimal",
+    steps: [],
+    curStepIdx: -1, // -1 = initial state before step 1
+    timer: null
+  };
+
+  function stopAutoPlay() {
+    if (simState.timer) {
+      clearInterval(simState.timer);
+      simState.timer = null;
+      playBtn.textContent = "▶ Auto Play";
+    }
+  }
+
+  function renderTraceTable() {
+    traceBody.innerHTML = "";
+    simState.steps.forEach((st, i) => {
+      const tr = document.createElement("tr");
+      tr.dataset.stepIdx = String(i);
+      const tagClass =
+        st.action === "push" ? "tag-push" :
+        st.action === "pop" ? "tag-pop" :
+        st.action === "skip" ? "tag-skip" : "tag-done";
+      const stackStr = st.stackAfter.map(x => x.ch).join("");
+      tr.innerHTML = `
+        <td>${st.stepNum}</td>
+        <td>${st.idx < simState.s.length ? st.idx : "—"}</td>
+        <td>${st.curLabel}</td>
+        <td>${st.compareText}</td>
+        <td><span class="tag ${tagClass}">${st.actionLabel}</span></td>
+        <td>"${stackStr}"</td>
+      `;
+      tr.addEventListener("click", () => {
+        stopAutoPlay();
+        simState.curStepIdx = i;
+        renderStep();
+      });
+      traceBody.appendChild(tr);
+    });
+  }
+
+  function renderStep() {
+    const total = simState.steps.length;
+    const i = simState.curStepIdx;
+    const s = simState.s;
+
+    stepCounter.textContent = `Step ${i + 1} / ${total}`;
+    prevBtn.disabled = i < 0;
+    resetBtn.disabled = i < 0;
+    nextBtn.disabled = i >= total - 1;
+    endBtn.disabled = i >= total - 1;
+
+    // Highlight active trace row
+    traceBody.querySelectorAll("tr").forEach((tr, rowIdx) => {
+      tr.classList.toggle("active-row", rowIdx === i);
+    });
+    if (i >= 0) {
+      const activeRow = traceBody.children[i];
+      if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
+    }
+
+    if (i < 0) {
+      // Initial pre-scan state
+      mIdx.textContent = "0";
+      mCur.textContent = `'${s[0]}' (${s.charCodeAt(0)})`;
+      mTop.textContent = "∅";
+      mDiff.textContent = "—";
+      mStack.textContent = '""';
+      stackSizeLabel.textContent = "size: 0";
+      checkBanner.className = "check-banner";
+      checkBanner.textContent = `Ready to process s = "${s}" using ${simState.algo === "optimal" ? "Optimal Stack" : "Your Lookahead"}.`;
+      decisionBox.innerHTML = `<strong>Initial state:</strong> Stack is empty. Click <strong>Next →</strong> or <strong>▶ Auto Play</strong> to scan <code>"${s}"</code> from left to right.`;
+
+      tapeStrip.innerHTML = [...s].map((ch, idx) => `
+        <div class="tape-cell ${idx === 0 ? "current" : ""}">
+          <div class="t-idx">${idx}</div>
+          <div class="t-chr">${ch}</div>
+          <div class="t-ord">${ch.charCodeAt(0)}</div>
+        </div>
+      `).join("");
+
+      stackWell.innerHTML = `<div class="stack-empty">[ empty stack ]</div>`;
+      return;
+    }
+
+    const st = simState.steps[i];
+    const stackStr = st.stackAfter.map(x => x.ch).join("");
+    mIdx.textContent = st.idx < s.length ? String(st.idx) : `len (${s.length})`;
+    mCur.textContent = st.idx < s.length ? `${st.curLabel}` : "EOF";
+    mTop.textContent = st.stackAfter.length ? `'${st.stackAfter[st.stackAfter.length - 1].ch}'` : "∅";
+    mDiff.textContent = st.diff !== null ? String(st.diff) : "—";
+    mStack.textContent = `"${stackStr}"`;
+    stackSizeLabel.textContent = `size: ${st.stackAfter.length}`;
+
+    checkBanner.className = `check-banner ${st.matchBanner.kind}`;
+    checkBanner.textContent = st.matchBanner.text;
+    decisionBox.innerHTML = `<strong>Step ${st.stepNum} (${st.actionLabel}):</strong> ${st.explanation}`;
+
+    // Render tape
+    tapeStrip.innerHTML = [...s].map((ch, idx) => {
+      let cls = "";
+      if (idx === st.idx && st.action !== "done") cls = "current";
+      else if (st.lookIdx !== null && idx === st.lookIdx) cls = "lookahead";
+      else if (st.statusSnapshot[idx] === "removed") cls = "removed";
+      else if (st.statusSnapshot[idx] === "kept") cls = "kept";
+      return `
+        <div class="tape-cell ${cls}">
+          <div class="t-idx">${idx}</div>
+          <div class="t-chr">${ch}</div>
+          <div class="t-ord">${ch.charCodeAt(0)}</div>
+        </div>
+      `;
+    }).join("");
+
+    // Render stack (bottom to top via flex-direction: column-reverse)
+    if (st.stackAfter.length === 0) {
+      stackWell.innerHTML = `<div class="stack-empty">[ empty stack ]</div>`;
+    } else {
+      stackWell.innerHTML = st.stackAfter.map((item, pos) => {
+        const isTop = pos === st.stackAfter.length - 1;
+        return `
+          <div class="stack-item ${isTop ? "top" : ""}">
+            <span>'${item.ch}' <span style="color:var(--muted);font-weight:400;">(ord ${item.ch.charCodeAt(0)}, idx ${item.idx})</span></span>
+            <span class="s-tag">${isTop ? "TOP" : `#${pos}`}</span>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  function loadSim(s) {
+    stopAutoPlay();
+    simState.s = s;
+    const built = buildSteps(s, simState.algo);
+    simState.steps = built.steps;
+    simState.curStepIdx = -1;
+    renderTraceTable();
+    renderStep();
+  }
+
+  function validateAndRun() {
+    const raw = inString.value.trim().toLowerCase();
+    if (!/^[a-z]{1,40}$/.test(raw)) {
+      inputErr.textContent = "Please enter 1 to 40 lowercase English letters ('a'–'z') with no spaces or symbols.";
+      inputErr.style.display = "block";
+      return;
+    }
+    inputErr.style.display = "none";
+    inString.value = raw;
+    presetBtns.forEach(b => b.classList.toggle("preset-active", b.dataset.s === raw));
+    loadSim(raw);
+  }
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      inString.value = btn.dataset.s;
+      validateAndRun();
+    });
+  });
+
+  applyBtn.addEventListener("click", validateAndRun);
+  inString.addEventListener("keydown", e => {
+    if (e.key === "Enter") validateAndRun();
+  });
+
+  algoOptBtn.addEventListener("click", () => {
+    simState.algo = "optimal";
+    algoOptBtn.classList.add("active");
+    algoLookBtn.classList.remove("active");
+    loadSim(simState.s);
+  });
+  algoLookBtn.addEventListener("click", () => {
+    simState.algo = "lookahead";
+    algoLookBtn.classList.add("active");
+    algoOptBtn.classList.remove("active");
+    loadSim(simState.s);
+  });
+
+  resetBtn.addEventListener("click", () => { stopAutoPlay(); simState.curStepIdx = -1; renderStep(); });
+  prevBtn.addEventListener("click", () => { stopAutoPlay(); if (simState.curStepIdx >= 0) { simState.curStepIdx--; renderStep(); } });
+  nextBtn.addEventListener("click", () => { stopAutoPlay(); if (simState.curStepIdx < simState.steps.length - 1) { simState.curStepIdx++; renderStep(); } });
+  endBtn.addEventListener("click", () => { stopAutoPlay(); simState.curStepIdx = simState.steps.length - 1; renderStep(); });
+
+  playBtn.addEventListener("click", () => {
+    if (simState.timer) {
+      stopAutoPlay();
+      return;
+    }
+    if (simState.curStepIdx >= simState.steps.length - 1) {
+      simState.curStepIdx = -1;
+      renderStep();
+    }
+    playBtn.textContent = "⏸ Pause";
+    simState.timer = setInterval(() => {
+      if (simState.curStepIdx < simState.steps.length - 1) {
+        simState.curStepIdx++;
+        renderStep();
+      } else {
+        stopAutoPlay();
+      }
+    }, 850);
+  });
+
+  // Initialize simulator on load
+  loadSim("zbcay");
+</script>
+</body>
+</html>
