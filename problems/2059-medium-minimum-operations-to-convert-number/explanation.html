@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode 2059 — Minimum Operations to Convert Number | Bounded State-Space BFS</title>
+  <script>
+    // Apply saved or system color mode before first paint to prevent flash
+    (function () {
+      const saved = localStorage.getItem("lc-theme-mode");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-mode", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <style>
+    /* =========================================================================
+       SWISS MINIMAL / LINEAR DESIGN SYSTEM (LIGHT + DARK)
+       ========================================================================= */
+    :root {
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --radius: 10px;
+      --radius-sm: 7px;
+    }
+
+    [data-mode="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #f7f8fa;
+      --surface-3: #eef0f4;
+      --code-bg: #f7f8fa;
+      --border: #e4e7ec;
+      --border-strong: #cfd5df;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #667085;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --accent-border: rgba(37, 99, 235, 0.28);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.09);
+      --ok-border: rgba(5, 150, 105, 0.30);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.30);
+      --bad: #dc2626;
+      --bad-soft: rgba(220, 38, 38, 0.08);
+      --bad-border: rgba(220, 38, 38, 0.28);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.09);
+      --purple-border: rgba(124, 58, 237, 0.28);
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.14);
+      --kw: #7c3aed;
+      --fn: #2563eb;
+      --cm: #667085;
+      --num: #b45309;
+      --str: #059669;
+    }
+
+    [data-mode="dark"] {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #222228;
+      --code-bg: #0d0d10;
+      --border: #27272e;
+      --border-strong: #3a3a44;
+      --text: #f4f4f5;
+      --text-2: #d4d4d8;
+      --muted: #8e8e98;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.12);
+      --accent-border: rgba(96, 165, 250, 0.32);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.12);
+      --ok-border: rgba(52, 211, 153, 0.32);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --amber-border: rgba(251, 191, 36, 0.32);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.12);
+      --bad-border: rgba(248, 113, 113, 0.32);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.12);
+      --purple-border: rgba(167, 139, 250, 0.32);
+      --shadow: none;
+      --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --kw: #c084fc;
+      --fn: #60a5fa;
+      --cm: #71717a;
+      --num: #fbbf24;
+      --str: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 64px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+    }
+    .badge-num { color: var(--accent); border-color: var(--accent-border); background: var(--accent-soft); }
+    .badge-med { color: var(--amber); border-color: var(--amber-border); background: var(--amber-soft); }
+    .badge-app { color: var(--purple); background: var(--purple-soft); border-color: transparent; }
+
+    .mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-toggle:hover { border-color: var(--border-strong); background: var(--surface-3); }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .subtitle { margin: 0 0 12px; color: var(--muted); font-size: 0.96rem; }
+
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.85rem;
+      align-items: center;
+    }
+
+    .constraint-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .constraint-chip {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--text-2);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Segmented Tabs */
+    .tabs-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 22px;
+      padding: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .tab-btn {
+      flex: 1 1 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.87rem;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .tab-pill {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .tab-btn.active .tab-pill { background: var(--accent-soft); color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      flex-shrink: 0;
+    }
+
+    h3 {
+      margin: 16px 0 8px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    p { margin: 0 0 10px; color: var(--text-2); font-size: 0.94rem; }
+    p:last-child { margin-bottom: 0; }
+
+    /* Grid & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+
+    .card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 12px 15px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin: 12px 0;
+      font-size: 0.9rem;
+      color: var(--text-2);
+    }
+    .callout-info { border-color: var(--accent-border); background: var(--accent-soft); }
+    .callout-ok { border-color: var(--ok-border); background: var(--ok-soft); }
+    .callout-warn { border-color: var(--amber-border); background: var(--amber-soft); }
+    .callout-bad { border-color: var(--bad-border); background: var(--bad-soft); }
+    .callout strong { color: var(--text); }
+
+    /* Interactive Term Chips & Popover */
+    .term {
+      display: inline;
+      border-bottom: 1.5px dashed var(--accent);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0 1px;
+      transition: background 0.12s ease;
+    }
+    .term:hover, .term:focus {
+      background: var(--accent-soft);
+      border-radius: 3px;
+      outline: none;
+    }
+
+    #term-popover {
+      position: fixed;
+      z-index: 9999;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-pop);
+      padding: 12px 14px;
+      display: none;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    #term-popover.visible { display: block; }
+    .pop-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .pop-title { font-weight: 700; color: var(--text); font-size: 0.88rem; }
+    .pop-close {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+    .pop-close:hover { color: var(--text); }
+    .pop-body { color: var(--text-2); margin-bottom: 8px; }
+    .pop-link {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+    .pop-link:hover { text-decoration: underline; }
+
+    /* Diagrams */
+    .svg-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+    .svg-wrap svg { display: block; margin: 0 auto; }
+
+    /* Simulator Controls */
+    .sim-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-3); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); border-color: var(--accent); }
+    .btn-preset.active {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .sim-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-end;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .field input {
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      padding: 6px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    #inp-nums { width: 220px; }
+    #inp-start, #inp-goal { width: 110px; }
+
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sim-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .step-counter {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-banner {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .status-banner.found { border-color: var(--ok-border); background: var(--ok-soft); }
+    .status-banner.miss { border-color: var(--bad-border); background: var(--bad-soft); }
+
+    /* Live BFS Queue & Cache Panels */
+    .state-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 720px) {
+      .state-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+    .panel-label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 30px;
+      align-items: center;
+    }
+    .q-chip {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .q-chip.head {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .q-chip.new {
+      border-color: var(--ok-border);
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    /* Candidate Transition Cards */
+    .cand-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .cand-card {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .cand-card.goal { border-color: var(--ok-border); background: var(--ok-soft); }
+    .cand-card.enq { border-color: var(--accent-border); background: var(--accent-soft); }
+    .cand-card.dup { border-color: var(--amber-border); background: var(--amber-soft); }
+    .cand-card.oob { border-color: var(--bad-border); background: var(--bad-soft); }
+    .cand-expr { font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .cand-tag { font-size: 0.71rem; color: var(--muted); }
+    .cand-card.goal .cand-tag { color: var(--ok); font-weight: 700; }
+    .cand-card.enq .cand-tag { color: var(--accent); font-weight: 600; }
+    .cand-card.dup .cand-tag { color: var(--amber); }
+    .cand-card.oob .cand-tag { color: var(--bad); }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Trace Table */
+    .table-wrap {
+      max-height: 270px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      z-index: 1;
+    }
+    tbody tr { cursor: pointer; transition: background 0.1s ease; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr.active-row { background: var(--accent-soft); }
+    tbody tr.goal-row { background: var(--ok-soft); }
+
+    /* Code Block */
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .kw { color: var(--kw); font-weight: 600; }
+    .fn { color: var(--fn); font-weight: 600; }
+    .cm { color: var(--cm); font-style: italic; }
+    .num { color: var(--num); }
+    .str { color: var(--str); }
+
+    /* Complexity Metric */
+    .metric {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Glossary Cards */
+    .gloss-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      scroll-margin-top: 20px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gloss-card.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .gloss-term {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .gloss-tag {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .error-msg {
+      color: var(--bad);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-top: 6px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header>
+      <div class="header-top">
+        <div class="badge-row">
+          <span class="badge badge-num">#2059</span>
+          <span class="badge badge-med">Medium</span>
+          <span class="badge badge-app">Bounded State-Space BFS</span>
+        </div>
+        <button class="mode-toggle" id="mode-toggle" aria-label="Toggle Light/Dark Mode">
+          <span id="mode-icon">☀</span>
+          <span id="mode-label">Light</span>
+        </button>
+      </div>
+      <h1>Minimum Operations to Convert Number</h1>
+      <p class="subtitle">
+        Find the shortest sequence of <code>+</code>, <code>-</code>, or <code>^</code> operations using elements of <code>nums</code> to transform <code>start</code> into <code>goal</code>, given that operations stop the instant <code>x</code> leaves <code>[0, 1000]</code>.
+      </p>
+      <div class="header-links">
+        <a href="https://leetcode.com/problems/minimum-operations-to-convert-number/description/" target="_blank" rel="noopener">Open on LeetCode ↗</a>
+        <a href="solution.py">View solution.py</a>
+        <a href="README.md">View README.md</a>
+      </div>
+      <div class="constraint-strip">
+        <span class="constraint-chip">1 ≤ len(nums) ≤ 1000</span>
+        <span class="constraint-chip">0 ≤ start ≤ 1000</span>
+        <span class="constraint-chip">-10⁹ ≤ nums[i], goal ≤ 10⁹</span>
+        <span class="constraint-chip">start ≠ goal</span>
+        <span class="constraint-chip">Intermediate x ∈ [0, 1000]</span>
+      </div>
+    </header>
+
+    <!-- TABS -->
+    <nav class="tabs-nav" role="tablist">
+      <button class="tab-btn active" role="tab" data-tab="walkthrough" aria-selected="true">
+        Walkthrough &amp; Simulator <span class="tab-pill">Core</span>
+      </button>
+      <button class="tab-btn" role="tab" data-tab="stdlib" aria-selected="false">
+        Language &amp; Stdlib Deep Dive <span class="tab-pill">Python</span>
+      </button>
+      <button class="tab-btn" role="tab" data-tab="glossary" aria-selected="false">
+        Concepts &amp; Glossary <span class="tab-pill">10 Terms</span>
+      </button>
+    </nav>
+
+    <!-- =======================================================================
+         TAB 1: WALKTHROUGH & SIMULATOR
+         ======================================================================= -->
+    <div class="tab-panel active" id="tab-walkthrough">
+      <!-- SECTION 1: INTUITION -->
+      <section>
+        <h2><span class="sec-num">1</span> Intuition — Why Naive Fails &amp; The Core "Aha!"</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Why Naive Search Fails</div>
+            <p>
+              At each step, you have <code>3 × len(nums)</code> choices (up to <code>3,000</code> branches per state). A naive recursive search or <span class="term" data-term="dfs-vs-bfs" tabindex="0">DFS without bounds</span> explodes at <code>(3N)^d</code> and easily loops forever (e.g., <code>x → x + a → x</code>).
+            </p>
+            <p>
+              Even with a visited set, DFS does <strong>not</strong> guarantee the shortest path — it can wander through 500 states to reach <code>goal</code> when a 2-step path exists.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">The Core "Aha!" — Bounded BFS</div>
+            <p>
+              1. <strong>Unweighted Graph → <span class="term" data-term="bfs" tabindex="0">BFS</span>:</strong> Every operation costs <code>1</code>. Exploring level-by-level with a <span class="term" data-term="deque" tabindex="0">FIFO queue</span> guarantees the first time we hit <code>goal</code> is the <span class="term" data-term="shortest-path" tabindex="0">minimum operations</span>.
+            </p>
+            <p>
+              2. <strong>Tiny <span class="term" data-term="bounded-state" tabindex="0">Bounded State Space</span>:</strong> You can only continue operating while <code>0 ≤ x ≤ 1000</code>. That caps the entire explorable graph to at most <strong>1,001 nodes</strong>!
+            </p>
+          </div>
+        </div>
+
+        <div class="callout callout-info">
+          <strong>FYI — Ops/Sec TLE Heuristic:</strong> 1 second ≈ <code>10⁷–10⁸</code> simple operations in Python (<code>10⁸–10⁹</code> in C++). Because at most <code>1,001</code> states can ever enter the queue and each tries <code>3 × len(nums) ≤ 3,000</code> edges, worst-case work is <code>1,001 × 3,000 ≈ 3 × 10⁶</code> — comfortably fast (<span class="term" data-term="tle-heuristic" tabindex="0">no TLE</span>).
+        </div>
+      </section>
+
+      <!-- SECTION 2: VISUAL CONCEPT BREAKDOWN -->
+      <section>
+        <h2><span class="sec-num">2</span> Visual Breakdown — The <code>[0, 1000]</code> Arena &amp; Terminal Zone</h2>
+        <p>
+          Think of <code>[0, 1000]</code> as the <strong>playable arena</strong>. Any transition that lands outside <code>[0, 1000]</code> enters the <strong>terminal zone</strong>: if it equals <code>goal</code>, we win immediately (<span class="term" data-term="early-termination" tabindex="0">early termination</span>); otherwise, it is a dead end and we discard it without adding it to the queue.
+        </p>
+
+        <div class="svg-wrap">
+          <svg width="880" height="275" viewBox="0 0 880 275" role="img" aria-label="Bounded state space BFS diagram for Example 2">
+            <defs>
+              <marker id="arr-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+              </marker>
+              <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+              </marker>
+              <marker id="arr-bad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--bad)" />
+              </marker>
+            </defs>
+
+            <!-- Playable Arena Box -->
+            <rect x="16" y="16" width="535" height="242" rx="10" fill="var(--surface)" stroke="var(--accent-border)" stroke-width="1.5" />
+            <text x="32" y="38" fill="var(--accent)" font-family="var(--mono)" font-size="12" font-weight="700">PLAYABLE ARENA: 0 ≤ x ≤ 1000 (≤ 1,001 states, enqueued once)</text>
+
+            <!-- Terminal Zone Box -->
+            <rect x="578" y="16" width="286" height="242" rx="10" fill="var(--surface)" stroke="var(--bad-border)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <text x="594" y="38" fill="var(--bad)" font-family="var(--mono)" font-size="12" font-weight="700">TERMINAL ZONE: x &lt; 0 or x &gt; 1000</text>
+            <text x="594" y="54" fill="var(--muted)" font-family="var(--sans)" font-size="11">Valid only as the FINAL step if next_x == goal</text>
+
+            <!-- Level labels -->
+            <text x="82" y="72" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">ops = 0</text>
+            <text x="275" y="72" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">ops = 1</text>
+            <text x="455" y="72" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">ops = 2 (in-range)</text>
+            <text x="720" y="72" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">outside [0, 1000]</text>
+
+            <!-- Edges from 0 (start) -->
+            <path d="M 110 155 C 155 155, 195 106, 240 106" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-accent)" />
+            <text x="172" y="114" fill="var(--accent)" font-family="var(--mono)" font-size="11">+3 / ^3</text>
+
+            <path d="M 110 155 L 240 155" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-accent)" />
+            <text x="175" y="148" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">+5 / ^5</text>
+
+            <path d="M 110 155 C 155 155, 195 204, 240 204" fill="none" stroke="var(--accent)" stroke-width="1.6" marker-end="url(#arr-accent)" />
+            <text x="172" y="206" fill="var(--muted)" font-family="var(--mono)" font-size="11">+7 / ^7</text>
+
+            <!-- Edge from 0 to pruned -3/-5/-7 -->
+            <path d="M 96 182 C 130 245, 515 245, 650 220" fill="none" stroke="var(--bad)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#arr-bad)" />
+            <text x="360" y="246" text-anchor="middle" fill="var(--bad)" font-family="var(--mono)" font-size="11">0 - 3 = -3, 0 - 5 = -5, 0 - 7 = -7 (pruned)</text>
+
+            <!-- Edges from 3 -->
+            <path d="M 305 106 L 418 106" fill="none" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#arr-accent)" />
+            <text x="362" y="99" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="10">3+3=6, 3+5=8…</text>
+
+            <!-- Winning edge: 3 -> -4 (GOAL!) -->
+            <path d="M 303 98 C 430 58, 575 72, 666 116" fill="none" stroke="var(--ok)" stroke-width="2.6" marker-end="url(#arr-ok)" />
+            <rect x="492" y="64" width="90" height="20" rx="5" fill="var(--ok-soft)" stroke="var(--ok-border)" />
+            <text x="537" y="78" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="11" font-weight="700">3 - 7 = -4</text>
+
+            <!-- Node: 0 (start) -->
+            <circle cx="82" cy="155" r="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+            <text x="82" y="159" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="14" font-weight="700">0</text>
+            <text x="82" y="196" text-anchor="middle" fill="var(--accent)" font-family="var(--mono)" font-size="10" font-weight="700">START</text>
+
+            <!-- Nodes at ops = 1 -->
+            <circle cx="275" cy="106" r="24" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+            <text x="275" y="111" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="14" font-weight="700">3</text>
+
+            <circle cx="275" cy="155" r="22" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5" />
+            <text x="275" y="160" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="13" font-weight="600">5</text>
+
+            <circle cx="275" cy="204" r="22" fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1.5" />
+            <text x="275" y="209" text-anchor="middle" fill="var(--text)" font-family="var(--mono)" font-size="13" font-weight="600">7</text>
+
+            <!-- Node at ops = 2 in-range -->
+            <rect x="424" y="88" width="96" height="36" rx="8" fill="var(--surface-2)" stroke="var(--border-strong)" />
+            <text x="472" y="110" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="12">6, 8, 10…</text>
+
+            <!-- Goal node in terminal zone -->
+            <circle cx="715" cy="126" r="28" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2.5" />
+            <text x="715" y="131" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="15" font-weight="700">-4</text>
+            <text x="715" y="168" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="11" font-weight="700">GOAL! Return 2</text>
+
+            <!-- Pruned node in terminal zone -->
+            <rect x="655" y="200" width="136" height="34" rx="8" fill="var(--bad-soft)" stroke="var(--bad-border)" stroke-dasharray="4 3" />
+            <text x="723" y="221" text-anchor="middle" fill="var(--bad)" font-family="var(--mono)" font-size="12">-3, -5, -7 ✕</text>
+          </svg>
+        </div>
+
+        <div class="callout callout-ok">
+          <strong>Key Correctness Invariant:</strong> Always check <code>if next_x == goal: return ops + 1</code> <em>before</em> checking <code>if 0 &lt;= next_x &lt;= 1000</code>. If you reverse those two checks, out-of-range goals like <code>goal = -4</code> or <code>goal = 10⁹</code> will be silently discarded and return <code>-1</code>! Also, mark <code>cache.add(next_x)</code> <strong>when enqueueing</strong> (not when popping) so the same state is never pushed twice onto the queue.
+        </div>
+      </section>
+
+      <!-- SECTION 3: INTERACTIVE SIMULATOR -->
+      <section>
+        <h2><span class="sec-num">3</span> Interactive Step-by-Step BFS Simulator</h2>
+
+        <div class="sim-presets" id="preset-bar">
+          <button class="btn btn-preset active" data-preset="ex2">Ex 2: Out-of-Range Goal (0 → -4)</button>
+          <button class="btn btn-preset" data-preset="ex1">Ex 1: Classic BFS (2 → 12)</button>
+          <button class="btn btn-preset" data-preset="xor">XOR Shortcut (2 → 8)</button>
+          <button class="btn btn-preset" data-preset="ex3">Ex 3: Parity Trap / -1 (0 → 1)</button>
+        </div>
+
+        <div class="sim-inputs">
+          <div class="field">
+            <label for="inp-nums">nums (comma-separated)</label>
+            <input type="text" id="inp-nums" value="3, 5, 7" />
+          </div>
+          <div class="field">
+            <label for="inp-start">start (0..1000)</label>
+            <input type="number" id="inp-start" value="0" min="0" max="1000" />
+          </div>
+          <div class="field">
+            <label for="inp-goal">goal</label>
+            <input type="text" id="inp-goal" value="-4" />
+          </div>
+          <button class="btn btn-primary" id="btn-run">Run Simulation</button>
+        </div>
+        <div class="error-msg" id="inp-error"></div>
+
+        <div class="sim-toolbar">
+          <div class="sim-controls">
+            <button class="btn" id="btn-reset">Reset</button>
+            <button class="btn" id="btn-prev">← Prev</button>
+            <button class="btn btn-primary" id="btn-next">Next →</button>
+            <button class="btn" id="btn-play">▶ Auto Play</button>
+            <button class="btn" id="btn-final">Final Step</button>
+          </div>
+          <div class="step-counter" id="step-counter">Step 0 / 0</div>
+        </div>
+
+        <div class="status-banner" id="status-banner">
+          <span id="status-text">Ready to simulate.</span>
+          <span class="badge" id="status-ops">ops = 0</span>
+        </div>
+
+        <!-- Live SVG BFS State Graph -->
+        <div class="svg-wrap" id="graph-wrap">
+          <svg id="bfs-svg" width="840" height="240" viewBox="0 0 840 240"></svg>
+          <div class="legend">
+            <span class="legend-item"><span class="dot" style="background:var(--accent)"></span> Active Popped Node</span>
+            <span class="legend-item"><span class="dot" style="background:var(--ok)"></span> Goal / Shortest Path</span>
+            <span class="legend-item"><span class="dot" style="background:var(--surface-3); border:1px solid var(--border-strong)"></span> Discovered in [0, 1000]</span>
+            <span class="legend-item"><span class="dot" style="background:var(--amber)"></span> Cached Duplicate (Skipped)</span>
+            <span class="legend-item"><span class="dot" style="background:var(--bad)"></span> Out of [0, 1000] (Pruned)</span>
+          </div>
+        </div>
+
+        <!-- Live Queue & Visited Cache -->
+        <div class="state-grid">
+          <div class="panel-box">
+            <div class="panel-label">
+              <span>FIFO Queue (deque)</span>
+              <span id="queue-count">0 items</span>
+            </div>
+            <div class="chip-row" id="queue-chips"></div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-label">
+              <span>Visited Cache (set)</span>
+              <span id="cache-count">0 / 1001 states</span>
+            </div>
+            <div class="chip-row" id="cache-chips"></div>
+          </div>
+        </div>
+
+        <!-- Transitions generated on current step -->
+        <div class="panel-box" style="margin-bottom: 14px;">
+          <div class="panel-label">
+            <span id="cand-title">Transitions Evaluated This Step</span>
+            <span id="cand-summary"></span>
+          </div>
+          <div class="cand-grid" id="cand-grid"></div>
+        </div>
+
+        <!-- Clickable Iteration Trace Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Popped (x, ops)</th>
+                <th>Enqueued New States</th>
+                <th>Skipped (Cached / OOB)</th>
+                <th>Queue Size</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="trace-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 4: ANNOTATED CODE, PITFALLS & COMPLEXITY -->
+      <section>
+        <h2><span class="sec-num">4</span> Annotated Code, Pitfalls &amp; Complexity</h2>
+        <pre><code><span class="kw">from</span> collections <span class="kw">import</span> deque
+
+<span class="kw">class</span> <span class="fn">Solution</span>:
+    <span class="kw">def</span> <span class="fn">minimumOperations</span>(self, nums: list[int], start: int, goal: int) -&gt; int:
+        queue = deque()
+        cache = set()
+
+        queue.append((start, <span class="num">0</span>))   <span class="cm"># Start at state "start" with 0 operations done</span>
+        cache.add(start)           <span class="cm"># Mark visited at enqueue time to avoid duplicates</span>
+
+        <span class="kw">while</span> queue:
+            x, ops = queue.popleft()
+            <span class="kw">for</span> num <span class="kw">in</span> nums:
+                <span class="kw">for</span> next_x <span class="kw">in</span> (x + num, x - num, x ^ num):
+                    <span class="kw">if</span> next_x == goal:                 <span class="cm"># 1. Check goal FIRST (even if out of [0, 1000]!)</span>
+                        <span class="kw">return</span> ops + <span class="num">1</span>
+                    <span class="kw">if</span> <span class="num">0</span> &lt;= next_x &lt;= <span class="num">1000</span> <span class="kw">and</span> next_x <span class="kw">not in</span> cache:
+                        cache.add(next_x)              <span class="cm"># 2. Deduplicate immediately</span>
+                        queue.append((next_x, ops + <span class="num">1</span>))
+        <span class="kw">return</span> -<span class="num">1</span></code></pre>
+
+        <h3>Watch Out — Common Pitfalls</h3>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">1. Range-Checking Before Goal-Checking</div>
+            <p>
+              If you write <code>if 0 &lt;= next_x &lt;= 1000:</code> before checking <code>next_x == goal</code>, you will fail Example 2 (<code>goal = -4</code>) and any test with <code>goal &gt; 1000</code>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">2. Marking Visited on Pop Instead of Enqueue</div>
+            <p>
+              Adding <code>x</code> to <code>cache</code> after <code>popleft()</code> allows multiple paths at the same level to push the same number into <code>queue</code>, causing redundant expansions and potential TLE.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">3. Using <code>list.pop(0)</code> Instead of <code>deque.popleft()</code></div>
+            <p>
+              <code>list.pop(0)</code> shifts all remaining elements in <code>O(K)</code> time. Always use <code>collections.deque</code> for true <code>O(1)</code> FIFO pops.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">4. Unreachable Parity / Bit-Mask States</div>
+            <p>
+              If <code>start</code> and all <code>nums[i]</code> are even, every reachable number is even (<span class="term" data-term="parity-invariant" tabindex="0">parity invariant</span>). BFS cleanly exhausts all reachable states in <code>[0, 1000]</code> and returns <code>-1</code>.
+            </p>
+          </div>
+        </div>
+
+        <h3>Time &amp; Space Complexity</h3>
+        <div class="grid-2">
+          <div class="card">
+            <div class="metric">O(M · N) Time</div>
+            <p>
+              Let <code>M = 1001</code> be the size of the bounded state space <code>[0, 1000]</code> and <code>N = len(nums) ≤ 1000</code>. Each of the at most <code>M</code> states is popped once and generates <code>3N</code> candidate transitions, giving at most <code>3 × 1001 × 1000 ≈ 3 × 10⁶</code> operations.
+            </p>
+          </div>
+          <div class="card">
+            <div class="metric">O(M) = O(1) Space</div>
+            <p>
+              Both <code>queue</code> and <code>cache</code> store only integers in <code>[0, 1000]</code>, so memory is strictly capped at <code>1,001</code> entries — constant auxiliary space regardless of <code>len(nums)</code> or the magnitude of <code>goal</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =======================================================================
+         TAB 2: LANGUAGE & STDLIB DEEP DIVE
+         ======================================================================= -->
+    <div class="tab-panel" id="tab-stdlib">
+      <section>
+        <h2><span class="sec-num">1</span> Python Standard Library &amp; Operators Used</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><code>collections.deque</code></div>
+            <p>
+              A double-ended queue implemented in C as a doubly-linked list of fixed-size memory blocks.
+            </p>
+            <p>
+              <strong>Why it fits:</strong> BFS requires FIFO (First-In, First-Out) order. <code>queue.append(...)</code> and <code>queue.popleft()</code> are both guaranteed <code>O(1)</code> worst-case, whereas <code>list.pop(0)</code> is <code>O(K)</code> because it shifts the entire backing array.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title"><code>set</code> (<code>cache</code>)</div>
+            <p>
+              Python's built-in open-addressed hash table storing unique hashable keys.
+            </p>
+            <p>
+              <strong>Why it fits:</strong> Checking <code>next_x not in cache</code> and calling <code>cache.add(next_x)</code> both run in <code>O(1)</code> average time. Alternative: a fixed-size boolean list <code>visited = [False] * 1001</code> also gives <code>O(1)</code> lookup with zero hashing overhead.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">Bitwise XOR Operator (<code>^</code>)</div>
+            <p>
+              Compares two integers bit-by-bit: outputs <code>1</code> if the bits differ, <code>0</code> if they match.
+            </p>
+            <p>
+              <strong>Python subtlety:</strong> Python integers have arbitrary precision and treat negative numbers as having infinite leading <code>1</code> bits (two's complement). For example, <code>2 ^ -1 == -3</code>. Because the problem defines <code>^</code> on signed integers, Python's <code>^</code> matches LeetCode's C++/Java 32-bit signed behavior for all inputs in <code>[-10⁹, 10⁹]</code>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-title">Inline Tuple Iteration <code>(x + num, x - num, x ^ num)</code></div>
+            <p>
+              Creates a tiny 3-element tuple per <code>num</code> and loops over the three transition results without repeating the goal/bounds checks three times.
+            </p>
+            <p>
+              <strong>Readability &amp; safety:</strong> Keeps the critical check ordering (<code>next_x == goal</code> before <code>0 &lt;= next_x &lt;= 1000</code>) in a single place so it can never drift out of sync across the three operations.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2><span class="sec-num">2</span> Micro-Optimization Note: <code>set</code> vs. Boolean Array</h2>
+        <p>
+          Because every cached state is guaranteed to satisfy <code>0 ≤ x ≤ 1000</code>, you can optionally replace <code>cache = set()</code> with <code>visited = [False] * 1001</code>:
+        </p>
+        <pre><code>visited = [<span class="kw">False</span>] * <span class="num">1001</span>
+visited[start] = <span class="kw">True</span>
+<span class="cm"># Inside loop:</span>
+<span class="kw">if</span> <span class="num">0</span> &lt;= next_x &lt;= <span class="num">1000</span> <span class="kw">and not</span> visited[next_x]:
+    visited[next_x] = <span class="kw">True</span>
+    queue.append((next_x, ops + <span class="num">1</span>))</code></pre>
+        <div class="callout callout-info">
+          Both have identical <code>O(M · N)</code> time and <code>O(M)</code> space complexity. The <code>set</code> version is more general (works even if bounds change), while the <code>[False] * 1001</code> array has slightly lower constant factor in Python.
+        </div>
+      </section>
+    </div>
+
+    <!-- =======================================================================
+         TAB 3: CONCEPTS & GLOSSARY
+         ======================================================================= -->
+    <div class="tab-panel" id="tab-glossary">
+      <section>
+        <h2><span class="sec-num">G</span> Algorithmic Concepts &amp; Terminology</h2>
+        <p style="margin-bottom: 14px;">
+          Click any underlined term in Tab 1 for a quick inline definition, or browse the complete reference below.
+        </p>
+        <div class="grid-2" id="glossary-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Floating Term Popover -->
+  <div id="term-popover" role="dialog" aria-live="polite">
+    <div class="pop-head">
+      <span class="pop-title" id="pop-title"></span>
+      <button class="pop-close" id="pop-close" aria-label="Close definition">×</button>
+    </div>
+    <div class="pop-body" id="pop-body"></div>
+    <button class="pop-link" id="pop-jump">Read in Concepts &amp; Glossary →</button>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. THEME TOGGLE (LIGHT / DARK)
+       ========================================================================= */
+    const modeToggle = document.getElementById("mode-toggle");
+    const modeIcon = document.getElementById("mode-icon");
+    const modeLabel = document.getElementById("mode-label");
+
+    function syncThemeUI() {
+      const mode = document.documentElement.getAttribute("data-mode") || "light";
+      modeIcon.textContent = mode === "dark" ? "☾" : "☀";
+      modeLabel.textContent = mode === "dark" ? "Dark" : "Light";
+    }
+    syncThemeUI();
+
+    modeToggle.addEventListener("click", () => {
+      const curr = document.documentElement.getAttribute("data-mode") || "light";
+      const next = curr === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-mode", next);
+      localStorage.setItem("lc-theme-mode", next);
+      syncThemeUI();
+    });
+
+    /* =========================================================================
+       2. TABS NAVIGATION
+       ========================================================================= */
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const tabPanels = document.querySelectorAll(".tab-panel");
+
+    function switchTab(tabId) {
+      tabBtns.forEach((b) => {
+        const active = b.dataset.tab === tabId;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      tabPanels.forEach((p) => {
+        p.classList.toggle("active", p.id === "tab-" + tabId);
+      });
+    }
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    /* =========================================================================
+       3. GLOSSARY DATA & INTERACTIVE POPOVERS
+       ========================================================================= */
+    const GLOSSARY = {
+      "bfs": {
+        title: "BFS (Breadth-First Search)",
+        tag: "Graph Traversal",
+        short: "Explores a graph level-by-level in order of distance from the start node using a FIFO queue.",
+        full: "Breadth-First Search expands all nodes at distance d before any node at distance d + 1. Because every operation here has equal weight (cost 1), the very first time BFS generates goal, the operation count is guaranteed to be minimal."
+      },
+      "shortest-path": {
+        title: "Unweighted Shortest Path",
+        tag: "Graph Theory",
+        short: "Finding the minimum number of edges between a start node and target node when all edges cost 1.",
+        full: "When every transition has unit cost, BFS finds the shortest path in O(V + E) time — faster and simpler than Dijkstra's algorithm, which is only needed for non-uniform positive edge weights."
+      },
+      "bounded-state": {
+        title: "Bounded State Space",
+        tag: "State Modeling",
+        short: "A search space whose valid intermediate states are confined to a small, finite range — here [0, 1000].",
+        full: "Even though nums[i] and goal can be as large as ±10⁹, the rule 'no more operations once x leaves [0, 1000]' collapses the explorable vertices V to at most 1,001 integers, turning an infinite search into a tiny finite graph."
+      },
+      "deque": {
+        title: "FIFO Queue (collections.deque)",
+        tag: "Data Structure",
+        short: "First-In, First-Out queue supporting O(1) push on the right and O(1) pop from the left.",
+        full: "FIFO ordering is what keeps BFS strictly level-by-level: all states at ops = k sit ahead of states at ops = k + 1. Python's collections.deque provides O(1) append() and popleft()."
+      },
+      "early-termination": {
+        title: "Early Termination",
+        tag: "Optimization",
+        short: "Returning immediately as soon as a generated neighbor equals goal, without enqueueing it.",
+        full: "In this problem, early termination is not just an optimization — it is required for correctness when goal lies outside [0, 1000], because out-of-range states are never enqueued."
+      },
+      "dfs-vs-bfs": {
+        title: "DFS vs. BFS for Minimum Steps",
+        tag: "Algorithm Choice",
+        short: "DFS dives deep along one branch first; it finds *a* path, not necessarily the *shortest* path.",
+        full: "Using DFS to find minimum operations would require exploring all paths (exponential time) or re-visiting states whenever a shorter distance is found. BFS visits each state at most once and finds the shortest path on the first hit."
+      },
+      "parity-invariant": {
+        title: "Parity Invariant",
+        tag: "Math / Bitwise",
+        short: "A property preserved by all allowed operations — e.g., even ± even and even ^ even are always even.",
+        full: "For any two even integers a and b, their least significant bit is 0. Addition, subtraction, and XOR all produce a 0 in bit 0, so an odd goal can never be reached from an even start using only even numbers (Example 3)."
+      },
+      "tle-heuristic": {
+        title: "Ops/Sec TLE Heuristic",
+        tag: "Competitive Prog.",
+        short: "Rule of thumb: ~10⁷–10⁸ simple operations per second in Python; anything near 10⁹ risks Time Limit Exceeded.",
+        full: "Checking worst-case operations upfront validates an approach before coding. Here M = 1001 states × 3N ≤ 3000 edges ≈ 3 × 10⁶ operations — well within the 1-second budget."
+      },
+      "visited-cache": {
+        title: "Visited Set (Deduplication Cache)",
+        tag: "Graph Traversal",
+        short: "A hash set recording states already discovered so each state is enqueued and expanded at most once.",
+        full: "Marking next_x in cache at enqueue time guarantees the queue never grows beyond 1,001 elements and prevents cycles like x → x + a → x."
+      },
+      "bitwise-xor": {
+        title: "Bitwise XOR (^)",
+        tag: "Bit Manipulation",
+        short: "Outputs 1 where corresponding bits differ and 0 where they match; self-inverse (a ^ b ^ b == a).",
+        full: "Unlike addition/subtraction, XOR has no carry propagation and can jump directly between numbers with matching bit prefixes (e.g., 2 ^ 7 = 5, 5 ^ 13 = 8)."
+      }
+    };
+
+    // Populate Glossary Tab
+    const glossGrid = document.getElementById("glossary-grid");
+    Object.entries(GLOSSARY).forEach(([key, item]) => {
+      const card = document.createElement("div");
+      card.className = "gloss-card";
+      card.id = "gloss-" + key;
+      card.innerHTML = `
+        <div class="gloss-term">
+          <span>${item.title}</span>
+          <span class="gloss-tag">${item.tag}</span>
+        </div>
+        <p>${item.full}</p>
+      `;
+      glossGrid.appendChild(card);
+    });
+
+    // Popover logic
+    const popover = document.getElementById("term-popover");
+    const popTitle = document.getElementById("pop-title");
+    const popBody = document.getElementById("pop-body");
+    const popJump = document.getElementById("pop-jump");
+    const popClose = document.getElementById("pop-close");
+    let currentTermKey = null;
+
+    function showPopover(targetEl, key) {
+      const entry = GLOSSARY[key];
+      if (!entry) return;
+      currentTermKey = key;
+      popTitle.textContent = entry.title;
+      popBody.textContent = entry.short;
+      popover.classList.add("visible");
+
+      const rect = targetEl.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      let top = rect.bottom + 8;
+      let left = rect.left;
+      if (top + popRect.height > window.innerHeight - 12) {
+        top = rect.top - popRect.height - 8;
+      }
+      if (left + popRect.width > window.innerWidth - 12) {
+        left = window.innerWidth - popRect.width - 12;
+      }
+      if (left < 12) left = 12;
+      popover.style.top = top + "px";
+      popover.style.left = left + "px";
+    }
+
+    function hidePopover() {
+      popover.classList.remove("visible");
+      currentTermKey = null;
+    }
+
+    document.querySelectorAll(".term").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        showPopover(el, el.dataset.term);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          showPopover(el, el.dataset.term);
+        }
+      });
+    });
+
+    popClose.addEventListener("click", hidePopover);
+    document.addEventListener("click", (e) => {
+      if (!popover.contains(e.target) && !e.target.classList.contains("term")) {
+        hidePopover();
+      }
+    });
+
+    popJump.addEventListener("click", () => {
+      const key = currentTermKey;
+      hidePopover();
+      switchTab("glossary");
+      const target = document.getElementById("gloss-" + key);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.add("highlight");
+        setTimeout(() => target.classList.remove("highlight"), 1800);
+      }
+    });
+
+    /* =========================================================================
+       4. BFS SIMULATOR ENGINE (USING BigInt FOR EXACT ARBITRARY-PRECISION MATH)
+       ========================================================================= */
+    const PRESETS = {
+      ex2: { nums: "3, 5, 7", start: 0, goal: "-4" },
+      ex1: { nums: "2, 4, 12", start: 2, goal: "12" },
+      xor: { nums: "7, 13", start: 2, goal: "8" },
+      ex3: { nums: "2, 8, 16", start: 0, goal: "1" }
+    };
+
+    let simData = null;
+    let currentStep = 0;
+    let playTimer = null;
+
+    function runBFS(numsBig, startBig, goalBig) {
+      const queue = [{ x: startBig, ops: 0 }];
+      const cache = new Set([startBig.toString()]);
+      const parent = new Map(); // key -> { from, opLabel, num, ops }
+      const nodesMeta = new Map(); // key -> { x, ops, discoveredAtStep }
+      nodesMeta.set(startBig.toString(), { x: startBig, ops: 0, discoveredAtStep: 0 });
+
+      const steps = [];
+      // Step 0: initial state
+      steps.push({
+        stepIdx: 0,
+        popped: null,
+        transitions: [],
+        enqueued: [startBig.toString()],
+        cachedCount: 0,
+        oobCount: 0,
+        queueSnapshot: queue.map((q) => ({ x: q.x.toString(), ops: q.ops })),
+        cacheSnapshot: Array.from(cache),
+        found: false,
+        exhausted: false,
+        answer: null,
+        summary: `Initialized queue with (${startBig}, 0) and added ${startBig} to cache.`
+      });
+
+      let stepIdx = 0;
+      let foundAnswer = null;
+      let goalEdge = null;
+      let head = 0;
+
+      while (head < queue.length) {
+        const { x, ops } = queue[head++];
+        stepIdx++;
+        const transitions = [];
+        const enqueued = [];
+        let cachedCount = 0;
+        let oobCount = 0;
+        let hitGoal = false;
+
+        for (const num of numsBig) {
+          const opsList = [
+            { sym: "+", val: x + num },
+            { sym: "-", val: x - num },
+            { sym: "^", val: x ^ num }
+          ];
+          for (const item of opsList) {
+            const nx = item.val;
+            const nxStr = nx.toString();
+            const expr = `${x} ${item.sym} ${num} = ${nx}`;
+
+            if (nx === goalBig) {
+              transitions.push({ expr, nextX: nxStr, sym: item.sym, num: num.toString(), status: "goal", label: `GOAL! Return ${ops + 1}` });
+              foundAnswer = ops + 1;
+              goalEdge = { from: x.toString(), to: nxStr, sym: item.sym, num: num.toString(), ops: ops + 1 };
+              hitGoal = true;
+              break;
+            }
+            if (nx >= 0n && nx <= 1000n) {
+              if (!cache.has(nxStr)) {
+                cache.add(nxStr);
+                queue.push({ x: nx, ops: ops + 1 });
+                enqueued.push(nxStr);
+                parent.set(nxStr, { from: x.toString(), sym: item.sym, num: num.toString(), ops: ops + 1 });
+                nodesMeta.set(nxStr, { x: nx, ops: ops + 1, discoveredAtStep: stepIdx });
+                transitions.push({ expr, nextX: nxStr, sym: item.sym, num: num.toString(), status: "enq", label: `Enqueued (ops=${ops + 1})` });
+              } else {
+                cachedCount++;
+                transitions.push({ expr, nextX: nxStr, sym: item.sym, num: num.toString(), status: "dup", label: "Already in cache" });
+              }
+            } else {
+              oobCount++;
+              transitions.push({ expr, nextX: nxStr, sym: item.sym, num: num.toString(), status: "oob", label: "Outside [0, 1000]" });
+            }
+          }
+          if (hitGoal) break;
+        }
+
+        const remainingQueue = queue.slice(head).map((q) => ({ x: q.x.toString(), ops: q.ops }));
+        const isExhausted = !hitGoal && remainingQueue.length === 0;
+
+        let summary = "";
+        if (hitGoal) {
+          summary = `Popped (${x}, ${ops}) → hit goal ${goalBig} via ${goalEdge.from} ${goalEdge.sym} ${goalEdge.num} = ${goalBig}! Returning ${foundAnswer}.`;
+        } else if (isExhausted) {
+          summary = `Popped (${x}, ${ops}) → queue is now empty after exploring ${cache.size} reachable states. Goal ${goalBig} is unreachable → returning -1.`;
+        } else {
+          summary = `Popped (${x}, ${ops}) → enqueued ${enqueued.length} new state(s), skipped ${cachedCount} cached and ${oobCount} out-of-range.`;
+        }
+
+        steps.push({
+          stepIdx,
+          popped: { x: x.toString(), ops },
+          transitions,
+          enqueued,
+          cachedCount,
+          oobCount,
+          queueSnapshot: remainingQueue,
+          cacheSnapshot: Array.from(cache),
+          found: hitGoal,
+          exhausted: isExhausted,
+          answer: hitGoal ? foundAnswer : isExhausted ? -1 : null,
+          summary
+        });
+
+        if (hitGoal) break;
+      }
+
+      // Reconstruct shortest path if found
+      const pathNodes = new Set();
+      const pathEdges = new Set();
+      if (goalEdge) {
+        pathNodes.add(goalEdge.to);
+        let cur = goalEdge.from;
+        pathNodes.add(cur);
+        pathEdges.add(`${goalEdge.from}->${goalEdge.to}`);
+        while (parent.has(cur)) {
+          const p = parent.get(cur);
+          pathNodes.add(p.from);
+          pathEdges.add(`${p.from}->${cur}`);
+          cur = p.from;
+        }
+      }
+
+      return {
+        nums: numsBig.map((n) => n.toString()),
+        start: startBig.toString(),
+        goal: goalBig.toString(),
+        steps,
+        parent,
+        nodesMeta,
+        goalEdge,
+        pathNodes,
+        pathEdges,
+        finalAnswer: foundAnswer !== null ? foundAnswer : -1
+      };
+    }
+
+    /* =========================================================================
+       5. RENDERING THE LIVE BFS SVG GRAPH, QUEUE, CACHE & TRACE TABLE
+       ========================================================================= */
+    const svgEl = document.getElementById("bfs-svg");
+    const statusBanner = document.getElementById("status-banner");
+    const statusText = document.getElementById("status-text");
+    const statusOps = document.getElementById("status-ops");
+    const stepCounter = document.getElementById("step-counter");
+    const queueChips = document.getElementById("queue-chips");
+    const queueCount = document.getElementById("queue-count");
+    const cacheChips = document.getElementById("cache-chips");
+    const cacheCount = document.getElementById("cache-count");
+    const candTitle = document.getElementById("cand-title");
+    const candSummary = document.getElementById("cand-summary");
+    const candGrid = document.getElementById("cand-grid");
+    const traceBody = document.getElementById("trace-body");
+
+    function renderGraph(step) {
+      // Collect nodes discovered up to currentStep (windowed if > 24 nodes)
+      const discovered = [];
+      simData.nodesMeta.forEach((meta, key) => {
+        if (meta.discoveredAtStep <= step.stepIdx) {
+          discovered.push({ key, ops: meta.ops, step: meta.discoveredAtStep });
+        }
+      });
+
+      const MAX_VISIBLE_NODES = 24;
+      let truncated = false;
+      let visibleNodes = discovered;
+      if (discovered.length > MAX_VISIBLE_NODES) {
+        truncated = true;
+        // Always include start, active popped, and recent/path nodes
+        const keep = new Map();
+        const addKey = (k) => {
+          const m = simData.nodesMeta.get(k);
+          if (m && m.discoveredAtStep <= step.stepIdx) {
+            keep.set(k, { key: k, ops: m.ops, step: m.discoveredAtStep });
+          }
+        };
+        addKey(simData.start);
+        if (step.popped) addKey(step.popped.x);
+        if (step.found) {
+          simData.pathNodes.forEach((k) => addKey(k));
+        }
+        for (const d of discovered) {
+          if (keep.size >= MAX_VISIBLE_NODES) break;
+          keep.set(d.key, d);
+        }
+        visibleNodes = Array.from(keep.values());
+      }
+
+      // Include goal node if reached on this step
+      const showGoalNode = step.found && simData.goalEdge;
+
+      // Group visible nodes by level (ops)
+      const levels = new Map();
+      visibleNodes.forEach((n) => {
+        if (!levels.has(n.ops)) levels.set(n.ops, []);
+        levels.get(n.ops).push(n);
+      });
+      if (showGoalNode) {
+        const gOps = simData.goalEdge.ops;
+        if (!levels.has(gOps)) levels.set(gOps, []);
+        levels.get(gOps).push({ key: simData.goalEdge.to, ops: gOps, isGoal: true });
+      }
+
+      const sortedLevels = Array.from(levels.keys()).sort((a, b) => a - b);
+      const colGap = 155;
+      const rowGap = 54;
+      const padX = 76;
+      const padY = 48;
+
+      let maxRows = 1;
+      sortedLevels.forEach((lv) => {
+        maxRows = Math.max(maxRows, levels.get(lv).length);
+      });
+
+      const width = Math.max(820, padX * 2 + Math.max(sortedLevels.length - 1, 1) * colGap + 40);
+      const height = Math.max(210, padY + maxRows * rowGap + (truncated ? 38 : 22));
+      svgEl.setAttribute("width", width);
+      svgEl.setAttribute("height", height);
+      svgEl.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+      const pos = new Map();
+      sortedLevels.forEach((lv, colIdx) => {
+        const arr = levels.get(lv);
+        const x = padX + colIdx * colGap;
+        const totalH = (arr.length - 1) * rowGap;
+        const startY = Math.max(padY + 14, (height - (truncated ? 28 : 0)) / 2 - totalH / 2);
+        arr.forEach((node, rowIdx) => {
+          pos.set(node.key + (node.isGoal ? "#G" : ""), { x, y: startY + rowIdx * rowGap, node });
+        });
+      });
+
+      let html = `
+        <defs>
+          <marker id="sim-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
+          </marker>
+          <marker id="sim-arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+          </marker>
+          <marker id="sim-arr-ac" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+          </marker>
+        </defs>
+      `;
+
+      // Column headers
+      sortedLevels.forEach((lv, colIdx) => {
+        const x = padX + colIdx * colGap;
+        html += `<text x="${x}" y="22" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11" font-weight="700">ops = ${lv}</text>`;
+      });
+
+      // Edges for discovered nodes
+      visibleNodes.forEach((n) => {
+        const p = simData.parent.get(n.key);
+        if (!p) return;
+        const fromPos = pos.get(p.from);
+        const toPos = pos.get(n.key);
+        if (!fromPos || !toPos) return;
+
+        const isPath = step.found && simData.pathEdges.has(`${p.from}->${n.key}`);
+        const isJustAdded = step.enqueued.includes(n.key);
+        const stroke = isPath ? "var(--ok)" : isJustAdded ? "var(--accent)" : "var(--border-strong)";
+        const sw = isPath ? 2.6 : isJustAdded ? 2 : 1.3;
+        const marker = isPath ? "url(#sim-arr-ok)" : isJustAdded ? "url(#sim-arr-ac)" : "url(#sim-arr)";
+
+        const dx = toPos.x - fromPos.x;
+        const x1 = fromPos.x + 22;
+        const y1 = fromPos.y;
+        const x2 = toPos.x - 24;
+        const y2 = toPos.y;
+        const cx1 = x1 + dx * 0.35;
+        const cx2 = x2 - dx * 0.35;
+        html += `<path d="M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}" fill="none" stroke="${stroke}" stroke-width="${sw}" marker-end="${marker}" />`;
+
+        if (isPath || isJustAdded) {
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2 - 5;
+          html += `<text x="${mx}" y="${my}" text-anchor="middle" fill="${stroke}" font-family="var(--mono)" font-size="10" font-weight="700">${p.sym}${p.num}</text>`;
+        }
+      });
+
+      // Goal edge
+      if (showGoalNode) {
+        const ge = simData.goalEdge;
+        const fromPos = pos.get(ge.from);
+        const toPos = pos.get(ge.to + "#G");
+        if (fromPos && toPos) {
+          const x1 = fromPos.x + 22;
+          const y1 = fromPos.y;
+          const x2 = toPos.x - 26;
+          const y2 = toPos.y;
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2 - 7;
+          html += `<path d="M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="var(--ok)" stroke-width="2.8" marker-end="url(#sim-arr-ok)" />`;
+          html += `<text x="${mx}" y="${my}" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="11" font-weight="700">${ge.sym}${ge.num}</text>`;
+        }
+      }
+
+      // Draw Nodes
+      pos.forEach(({ x, y, node }) => {
+        const isPopped = step.popped && step.popped.x === node.key && !node.isGoal;
+        const isJustEnq = !node.isGoal && step.enqueued.includes(node.key) && step.stepIdx > 0;
+        const isPathNode = step.found && simData.pathNodes.has(node.key);
+        const isGoal = !!node.isGoal;
+
+        let fill = "var(--surface)";
+        let stroke = "var(--border-strong)";
+        let textCol = "var(--text)";
+        let sw = 1.6;
+
+        if (isGoal) {
+          fill = "var(--ok-soft)";
+          stroke = "var(--ok)";
+          textCol = "var(--ok)";
+          sw = 2.6;
+        } else if (isPopped) {
+          fill = "var(--accent-soft)";
+          stroke = "var(--accent)";
+          textCol = "var(--accent)";
+          sw = 2.4;
+        } else if (isPathNode) {
+          fill = "var(--ok-soft)";
+          stroke = "var(--ok)";
+          textCol = "var(--ok)";
+          sw = 2.1;
+        } else if (isJustEnq) {
+          fill = "var(--accent-soft)";
+          stroke = "var(--accent-border)";
+          sw = 1.8;
+        }
+
+        const label = node.key.length > 6 ? node.key.slice(0, 5) + "…" : node.key;
+        const r = isGoal ? 24 : 20;
+        const jumpStep = isGoal ? step.stepIdx : (simData.nodesMeta.get(node.key)?.discoveredAtStep ?? 0);
+
+        html += `
+          <g class="sim-node" data-jump="${jumpStep}" style="cursor:pointer;">
+            <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+            <text x="${x}" y="${y + 4}" text-anchor="middle" fill="${textCol}" font-family="var(--mono)" font-size="12" font-weight="700">${label}</text>
+            ${isGoal ? `<text x="${x}" y="${y + r + 13}" text-anchor="middle" fill="var(--ok)" font-family="var(--mono)" font-size="10" font-weight="700">GOAL</text>` : ""}
+            ${node.key === simData.start && !isGoal ? `<text x="${x}" y="${y + r + 13}" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="9.5" font-weight="700">START</text>` : ""}
+          </g>
+        `;
+      });
+
+      if (truncated) {
+        html += `<text x="${width / 2}" y="${height - 10}" text-anchor="middle" fill="var(--muted)" font-family="var(--mono)" font-size="11">Showing ${visibleNodes.length} of ${discovered.length} discovered states in SVG (full BFS computed accurately).</text>`;
+      }
+
+      svgEl.innerHTML = html;
+      svgEl.querySelectorAll(".sim-node").forEach((g) => {
+        g.addEventListener("click", () => {
+          stopAutoPlay();
+          goToStep(Number(g.dataset.jump));
+        });
+      });
+    }
+
+    function renderStep(idx) {
+      const step = simData.steps[idx];
+      currentStep = idx;
+
+      stepCounter.textContent = `Step ${idx} / ${simData.steps.length - 1}`;
+      statusText.textContent = step.summary;
+      statusOps.textContent = step.found
+        ? `Answer = ${step.answer}`
+        : step.exhausted
+        ? `Answer = -1`
+        : step.popped
+        ? `Popped (${step.popped.x}, ops=${step.popped.ops})`
+        : `ops = 0`;
+
+      statusBanner.classList.remove("found", "miss");
+      if (step.found) statusBanner.classList.add("found");
+      if (step.exhausted) statusBanner.classList.add("miss");
+
+      // Queue chips
+      queueCount.textContent = `${step.queueSnapshot.length} item${step.queueSnapshot.length === 1 ? "" : "s"}`;
+      if (step.queueSnapshot.length === 0) {
+        queueChips.innerHTML = `<span style="color:var(--muted); font-size:0.8rem;">Queue is empty</span>`;
+      } else {
+        const maxQ = 18;
+        const shown = step.queueSnapshot.slice(0, maxQ);
+        queueChips.innerHTML =
+          shown
+            .map((q, i) => {
+              const cls = i === 0 ? "q-chip head" : step.enqueued.includes(q.x) ? "q-chip new" : "q-chip";
+              return `<span class="${cls}">(${q.x}, ${q.ops})</span>`;
+            })
+            .join("") +
+          (step.queueSnapshot.length > maxQ
+            ? `<span class="q-chip" style="color:var(--muted);">+${step.queueSnapshot.length - maxQ} more</span>`
+            : "");
+      }
+
+      // Cache chips
+      cacheCount.textContent = `${step.cacheSnapshot.length} / 1001 states`;
+      const maxC = 18;
+      const shownC = step.cacheSnapshot.slice(0, maxC);
+      cacheChips.innerHTML =
+        shownC.map((v) => `<span class="q-chip">${v}</span>`).join("") +
+        (step.cacheSnapshot.length > maxC
+          ? `<span class="q-chip" style="color:var(--muted);">+${step.cacheSnapshot.length - maxC} more</span>`
+          : "");
+
+      // Candidate transitions
+      if (step.transitions.length === 0) {
+        candTitle.textContent = "Transitions Evaluated This Step";
+        candSummary.textContent = "Initial enqueue";
+        candGrid.innerHTML = `<div class="cand-card enq"><div class="cand-expr">start = ${simData.start}</div><div class="cand-tag">Enqueued (ops=0)</div></div>`;
+      } else {
+        candTitle.textContent = `Transitions from x = ${step.popped.x} (ops = ${step.popped.ops})`;
+        candSummary.textContent = `${step.transitions.length} checked`;
+        const maxT = 18;
+        const shownT = step.transitions.slice(0, maxT);
+        candGrid.innerHTML =
+          shownT
+            .map(
+              (t) => `
+              <div class="cand-card ${t.status}">
+                <div class="cand-expr">${t.expr}</div>
+                <div class="cand-tag">${t.label}</div>
+              </div>
+            `
+            )
+            .join("") +
+          (step.transitions.length > maxT
+            ? `<div class="cand-card"><div class="cand-expr">+${step.transitions.length - maxT} more</div><div class="cand-tag">truncated for readability</div></div>`
+            : "");
+      }
+
+      // Highlight trace row
+      const rows = traceBody.querySelectorAll("tr");
+      rows.forEach((r) => {
+        const rIdx = Number(r.dataset.step);
+        r.classList.toggle("active-row", rIdx === idx);
+      });
+      const activeRow = traceBody.querySelector(`tr[data-step="${idx}"]`);
+      if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
+
+      // Update buttons
+      document.getElementById("btn-prev").disabled = idx === 0;
+      document.getElementById("btn-next").disabled = idx === simData.steps.length - 1;
+
+      renderGraph(step);
+    }
+
+    function buildTraceTable() {
+      const MAX_ROWS = 120;
+      const total = simData.steps.length;
+      const indices = [];
+      if (total <= MAX_ROWS) {
+        for (let i = 0; i < total; i++) indices.push(i);
+      } else {
+        for (let i = 0; i < 60; i++) indices.push(i);
+        for (let i = total - 20; i < total; i++) indices.push(i);
+      }
+
+      traceBody.innerHTML = indices
+        .map((i) => {
+          const s = simData.steps[i];
+          const poppedStr = s.popped ? `(${s.popped.x}, ${s.popped.ops})` : "— (init)";
+          const enqPreview =
+            s.enqueued.length === 0
+              ? "—"
+              : s.enqueued.length <= 4
+              ? s.enqueued.join(", ")
+              : s.enqueued.slice(0, 4).join(", ") + ` (+${s.enqueued.length - 4})`;
+          const skipStr = s.stepIdx === 0 ? "—" : `${s.cachedCount} cached / ${s.oobCount} OOB`;
+          const outcome = s.found
+            ? `GOAL → ${s.answer}`
+            : s.exhausted
+            ? "Empty → -1"
+            : s.stepIdx === 0
+            ? "Init"
+            : "Continue";
+          const cls = s.found ? "goal-row" : "";
+          return `
+            <tr data-step="${i}" class="${cls}">
+              <td>${i}</td>
+              <td>${poppedStr}</td>
+              <td>${enqPreview}</td>
+              <td>${skipStr}</td>
+              <td>${s.queueSnapshot.length}</td>
+              <td>${outcome}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      traceBody.querySelectorAll("tr").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          stopAutoPlay();
+          goToStep(Number(tr.dataset.step));
+        });
+      });
+    }
+
+    function goToStep(idx) {
+      const clamped = Math.max(0, Math.min(simData.steps.length - 1, idx));
+      renderStep(clamped);
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+        document.getElementById("btn-play").textContent = "▶ Auto Play";
+      }
+    }
+
+    function runFromInputs() {
+      stopAutoPlay();
+      const errEl = document.getElementById("inp-error");
+      errEl.style.display = "none";
+
+      try {
+        const rawNums = document.getElementById("inp-nums").value.trim();
+        if (!rawNums) throw new Error("Please enter at least one integer in nums.");
+        const numsBig = rawNums.split(",").map((s) => {
+          const t = s.trim();
+          if (!/^-?\d+$/.test(t)) throw new Error(`Invalid integer in nums: "${t}"`);
+          return BigInt(t);
+        });
+        if (numsBig.length > 50) throw new Error("For interactive clarity, please enter at most 50 numbers in nums.");
+
+        const rawStart = document.getElementById("inp-start").value.trim();
+        if (!/^-?\d+$/.test(rawStart)) throw new Error("start must be an integer.");
+        const startBig = BigInt(rawStart);
+        if (startBig < 0n || startBig > 1000n) throw new Error("start must be within [0, 1000].");
+
+        const rawGoal = document.getElementById("inp-goal").value.trim();
+        if (!/^-?\d+$/.test(rawGoal)) throw new Error("goal must be an integer.");
+        const goalBig = BigInt(rawGoal);
+        if (goalBig === startBig) throw new Error("Constraints guarantee start != goal.");
+
+        simData = runBFS(numsBig, startBig, goalBig);
+        buildTraceTable();
+        // Start on Step 1 (or Final Step if only 1 step) so rich branching is immediately visible
+        goToStep(Math.min(1, simData.steps.length - 1));
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.style.display = "block";
+      }
+    }
+
+    // Preset Buttons
+    document.querySelectorAll(".btn-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-preset").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.preset];
+        document.getElementById("inp-nums").value = p.nums;
+        document.getElementById("inp-start").value = p.start;
+        document.getElementById("inp-goal").value = p.goal;
+        runFromInputs();
+      });
+    });
+
+    document.getElementById("btn-run").addEventListener("click", () => {
+      document.querySelectorAll(".btn-preset").forEach((b) => b.classList.remove("active"));
+      runFromInputs();
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      stopAutoPlay();
+      goToStep(0);
+    });
+    document.getElementById("btn-prev").addEventListener("click", () => {
+      stopAutoPlay();
+      goToStep(currentStep - 1);
+    });
+    document.getElementById("btn-next").addEventListener("click", () => {
+      stopAutoPlay();
+      goToStep(currentStep + 1);
+    });
+    document.getElementById("btn-final").addEventListener("click", () => {
+      stopAutoPlay();
+      goToStep(simData.steps.length - 1);
+    });
+    document.getElementById("btn-play").addEventListener("click", () => {
+      if (playTimer) {
+        stopAutoPlay();
+        return;
+      }
+      if (currentStep >= simData.steps.length - 1) goToStep(0);
+      document.getElementById("btn-play").textContent = "⏸ Pause";
+      playTimer = setInterval(() => {
+        if (currentStep >= simData.steps.length - 1) {
+          stopAutoPlay();
+        } else {
+          goToStep(currentStep + 1);
+        }
+      }, 900);
+    });
+
+    // Initial load
+    runFromInputs();
+  </script>
+</body>
+</html>
